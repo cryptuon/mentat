@@ -5,8 +5,11 @@ use crate::errors::SettlementError;
 use crate::events::*;
 use crate::state::*;
 
-// External program - market factory
-declare_id!("3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va");
+// NOTE: a stray `declare_id!` for the market-factory program used to live
+// here. It defined a second `ID` / `id()` inside this crate (glob re-exported
+// through `instructions::*`), which made it easy to check ownership against
+// the wrong program. Reference market-factory through its crate (CPI) instead
+// when the resolve -> update_market_state CPI is implemented.
 
 #[derive(Accounts)]
 pub struct ResolveMarket<'info> {
@@ -73,7 +76,10 @@ pub fn handler(ctx: Context<ResolveMarket>, winning_outcome: u8) -> Result<()> {
         winning_outcome
     );
     msg!("Settlement deadline: {}", resolution.settlement_deadline);
-    msg!("Dispute period open until: {}", resolution.settlement_deadline);
+    msg!(
+        "Dispute period open until: {}",
+        resolution.settlement_deadline
+    );
 
     // Emit resolution event
     emit!(MarketResolved {

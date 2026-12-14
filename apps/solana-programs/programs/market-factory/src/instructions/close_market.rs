@@ -67,7 +67,11 @@ pub fn handler(ctx: Context<CloseMarket>) -> Result<()> {
     // Transfer remaining fees to creator
     if available_fees > 0 {
         **fee_vault.to_account_info().try_borrow_mut_lamports()? -= available_fees;
-        **ctx.accounts.creator.to_account_info().try_borrow_mut_lamports()? += available_fees;
+        **ctx
+            .accounts
+            .creator
+            .to_account_info()
+            .try_borrow_mut_lamports()? += available_fees;
 
         fee_vault.total_withdrawn = fee_vault
             .total_withdrawn

@@ -64,9 +64,7 @@ pub fn handler(ctx: Context<UpdateMarketState>, new_state: u8) -> Result<()> {
 
         // From Disputed
         (MarketState::Disputed, MarketState::Resolved) => true,
-        (MarketState::Disputed, MarketState::Settled) => {
-            market.winning_outcome < 255
-        }
+        (MarketState::Disputed, MarketState::Settled) => market.winning_outcome < 255,
 
         // From Settled
         (MarketState::Settled, MarketState::Closed) => true,

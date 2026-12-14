@@ -46,11 +46,7 @@ pub struct ResolveDispute<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handler(
-    ctx: Context<ResolveDispute>,
-    _dispute_id: u64,
-    resolution_type: u8,
-) -> Result<()> {
+pub fn handler(ctx: Context<ResolveDispute>, _dispute_id: u64, resolution_type: u8) -> Result<()> {
     let dispute = &mut ctx.accounts.dispute;
     let market_resolution = &mut ctx.accounts.market_resolution;
 

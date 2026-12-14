@@ -96,11 +96,7 @@ pub fn handler(
     // Calculate shares and execute trade
     let (shares, price) = if is_buy {
         // BUY: Calculate shares received for amount
-        let shares = calculate_shares_for_buy(
-            pool,
-            outcome_index,
-            amount_after_fee,
-        )?;
+        let shares = calculate_shares_for_buy(pool, outcome_index, amount_after_fee)?;
 
         // Check slippage
         let expected_price = calculate_price(amount_after_fee, shares);
@@ -115,7 +111,8 @@ pub fn handler(
         position.shares[outcome_index as usize] = position.shares[outcome_index as usize]
             .checked_add(shares)
             .ok_or(MarketError::MathOverflow)?;
-        position.total_invested = position.total_invested
+        position.total_invested = position
+            .total_invested
             .checked_add(amount)
             .ok_or(MarketError::MathOverflow)?;
 
@@ -140,11 +137,7 @@ pub fn handler(
         );
 
         // Calculate lamports received for shares
-        let lamports = calculate_lamports_for_sell(
-            pool,
-            outcome_index,
-            amount_after_fee,
-        )?;
+        let lamports = calculate_lamports_for_sell(pool, outcome_index, amount_after_fee)?;
 
         // Check slippage
         let expected_price = calculate_price(lamports, amount_after_fee);
@@ -161,19 +154,27 @@ pub fn handler(
             .ok_or(MarketError::MathOverflow)?;
 
         // Calculate realized P&L
-        let cost_basis = position.total_invested
+        let cost_basis = position
+            .total_invested
             .checked_mul(amount_after_fee)
             .ok_or(MarketError::MathOverflow)?
             .checked_div(position.shares.iter().sum::<u64>())
             .ok_or(MarketError::DivisionByZero)?;
-        let pnl = (lamports as i64).checked_sub(cost_basis as i64)
+        let pnl = (lamports as i64)
+            .checked_sub(cost_basis as i64)
             .ok_or(MarketError::MathOverflow)?;
-        position.realized_pnl = position.realized_pnl.checked_add(pnl)
+        position.realized_pnl = position
+            .realized_pnl
+            .checked_add(pnl)
             .ok_or(MarketError::MathOverflow)?;
 
         // Transfer lamports from pool to trader
         **pool.to_account_info().try_borrow_mut_lamports()? -= lamports;
-        **ctx.accounts.trader.to_account_info().try_borrow_mut_lamports()? += lamports;
+        **ctx
+            .accounts
+            .trader
+            .to_account_info()
+            .try_borrow_mut_lamports()? += lamports;
 
         (amount_after_fee, expected_price)
     };
@@ -191,19 +192,23 @@ pub fn handler(
             fee,
         )?;
 
-        fee_vault.total_collected = fee_vault.total_collected
+        fee_vault.total_collected = fee_vault
+            .total_collected
             .checked_add(fee)
             .ok_or(MarketError::MathOverflow)?;
-        pool.total_fees_collected = pool.total_fees_collected
+        pool.total_fees_collected = pool
+            .total_fees_collected
             .checked_add(fee)
             .ok_or(MarketError::MathOverflow)?;
     }
 
     // Update market stats
-    market.total_volume = market.total_volume
+    market.total_volume = market
+        .total_volume
         .checked_add(amount)
         .ok_or(MarketError::MathOverflow)?;
-    market.total_trades = market.total_trades
+    market.total_trades = market
+        .total_trades
         .checked_add(1)
         .ok_or(MarketError::MathOverflow)?;
 
@@ -273,7 +278,11 @@ fn calculate_lamports_for_sell(
     let lamports = (shares as u128)
         .checked_mul(reserve as u128)
         .ok_or(MarketError::MathOverflow)?
-        .checked_div((reserve as u128).checked_add(shares as u128).ok_or(MarketError::MathOverflow)?)
+        .checked_div(
+            (reserve as u128)
+                .checked_add(shares as u128)
+                .ok_or(MarketError::MathOverflow)?,
+        )
         .ok_or(MarketError::DivisionByZero)? as u64;
 
     Ok(lamports)

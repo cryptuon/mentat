@@ -2,11 +2,11 @@ use anchor_lang::prelude::*;
 
 declare_id!("mktRU9S5U6cKzX6dvKeyUgm8g8VPRZxuzizfNX18cR1");
 
-pub mod state;
-pub mod instructions;
-pub mod events;
-pub mod errors;
 pub mod constants;
+pub mod errors;
+pub mod events;
+pub mod instructions;
+pub mod state;
 
 use instructions::*;
 
@@ -24,19 +24,12 @@ pub mod market_settlement {
     }
 
     /// Verify submitted proof
-    pub fn verify_proof(
-        ctx: Context<VerifyProof>,
-        proof_id: u64,
-        is_valid: bool,
-    ) -> Result<()> {
+    pub fn verify_proof(ctx: Context<VerifyProof>, proof_id: u64, is_valid: bool) -> Result<()> {
         instructions::verify_proof::handler(ctx, proof_id, is_valid)
     }
 
     /// Resolve market with verified outcome
-    pub fn resolve_market(
-        ctx: Context<ResolveMarket>,
-        winning_outcome: u8,
-    ) -> Result<()> {
+    pub fn resolve_market(ctx: Context<ResolveMarket>, winning_outcome: u8) -> Result<()> {
         instructions::resolve_market::handler(ctx, winning_outcome)
     }
 

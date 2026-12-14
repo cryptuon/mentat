@@ -34,11 +34,7 @@ pub struct VerifyProof<'info> {
     pub proof: Account<'info, ProofAccount>,
 }
 
-pub fn handler(
-    ctx: Context<VerifyProof>,
-    _proof_id: u64,
-    is_valid: bool,
-) -> Result<()> {
+pub fn handler(ctx: Context<VerifyProof>, _proof_id: u64, is_valid: bool) -> Result<()> {
     let proof = &mut ctx.accounts.proof;
     let resolution = &mut ctx.accounts.resolution;
 

@@ -155,8 +155,10 @@ cython_debug/
 # Rust target directory
 target/
 
-# Cargo.lock for libraries
+# Cargo.lock for libraries (the Anchor program workspace keeps its lockfile
+# so program builds are reproducible)
 Cargo.lock
+!apps/solana-programs/Cargo.lock
 
 # IntelliJ IDEA
 .idea/
@@ -201,3 +203,8 @@ node_modules/
 
 working-docs
 *.vault
+
+# Solana keypairs (program and wallet keys must never be committed)
+*-keypair.json
+keypairs/
+

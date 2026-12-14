@@ -66,16 +66,19 @@ pub fn handler(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
     }
 
     // Update LP position
-    lp_position.lp_tokens = lp_position.lp_tokens
+    lp_position.lp_tokens = lp_position
+        .lp_tokens
         .checked_add(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
-    lp_position.initial_investment = lp_position.initial_investment
+    lp_position.initial_investment = lp_position
+        .initial_investment
         .checked_add(amount)
         .ok_or(MarketError::MathOverflow)?;
     lp_position.last_updated = Clock::get()?.unix_timestamp;
 
     // Update pool
-    pool.lp_token_supply = pool.lp_token_supply
+    pool.lp_token_supply = pool
+        .lp_token_supply
         .checked_add(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
 
@@ -107,7 +110,11 @@ pub fn handler(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
         timestamp: Clock::get()?.unix_timestamp,
     });
 
-    msg!("Liquidity added: {} lamports, {} LP tokens minted", amount, lp_tokens);
+    msg!(
+        "Liquidity added: {} lamports, {} LP tokens minted",
+        amount,
+        lp_tokens
+    );
 
     Ok(())
 }

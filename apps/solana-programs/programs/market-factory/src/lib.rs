@@ -2,11 +2,11 @@ use anchor_lang::prelude::*;
 
 declare_id!("3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va");
 
-pub mod state;
-pub mod instructions;
-pub mod events;
-pub mod errors;
 pub mod constants;
+pub mod errors;
+pub mod events;
+pub mod instructions;
+pub mod state;
 
 use instructions::*;
 
@@ -36,18 +36,12 @@ pub mod market_factory {
     }
 
     /// Add liquidity to a market pool
-    pub fn add_liquidity(
-        ctx: Context<AddLiquidity>,
-        amount: u64,
-    ) -> Result<()> {
+    pub fn add_liquidity(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
         instructions::add_liquidity::handler(ctx, amount)
     }
 
     /// Remove liquidity from a market pool
-    pub fn remove_liquidity(
-        ctx: Context<RemoveLiquidity>,
-        lp_tokens: u64,
-    ) -> Result<()> {
+    pub fn remove_liquidity(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
         instructions::remove_liquidity::handler(ctx, lp_tokens)
     }
 
@@ -59,27 +53,16 @@ pub mod market_factory {
         is_buy: bool,
         max_slippage_bps: u16,
     ) -> Result<()> {
-        instructions::execute_trade::handler(
-            ctx,
-            outcome_index,
-            amount,
-            is_buy,
-            max_slippage_bps,
-        )
+        instructions::execute_trade::handler(ctx, outcome_index, amount, is_buy, max_slippage_bps)
     }
 
     /// Update market state (Admin only)
-    pub fn update_market_state(
-        ctx: Context<UpdateMarketState>,
-        new_state: u8,
-    ) -> Result<()> {
+    pub fn update_market_state(ctx: Context<UpdateMarketState>, new_state: u8) -> Result<()> {
         instructions::update_market_state::handler(ctx, new_state)
     }
 
     /// Close market and withdraw fees (After resolution)
-    pub fn close_market(
-        ctx: Context<CloseMarket>,
-    ) -> Result<()> {
+    pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
         instructions::close_market::handler(ctx)
     }
 }

@@ -1,4 +1,4 @@
-/// Program constants
+//! Program constants
 
 /// Seeds for PDAs
 pub const MARKET_SEED: &[u8] = b"market";

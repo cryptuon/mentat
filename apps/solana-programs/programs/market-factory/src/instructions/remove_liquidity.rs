@@ -49,13 +49,15 @@ pub fn handler(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
         .ok_or(MarketError::DivisionByZero)? as u64;
 
     // Update LP position
-    lp_position.lp_tokens = lp_position.lp_tokens
+    lp_position.lp_tokens = lp_position
+        .lp_tokens
         .checked_sub(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
     lp_position.last_updated = Clock::get()?.unix_timestamp;
 
     // Update pool
-    pool.lp_token_supply = pool.lp_token_supply
+    pool.lp_token_supply = pool
+        .lp_token_supply
         .checked_sub(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
 
@@ -68,8 +70,16 @@ pub fn handler(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
     }
 
     // Transfer lamports to provider
-    **ctx.accounts.liquidity_pool.to_account_info().try_borrow_mut_lamports()? -= amount;
-    **ctx.accounts.provider.to_account_info().try_borrow_mut_lamports()? += amount;
+    **ctx
+        .accounts
+        .liquidity_pool
+        .to_account_info()
+        .try_borrow_mut_lamports()? -= amount;
+    **ctx
+        .accounts
+        .provider
+        .to_account_info()
+        .try_borrow_mut_lamports()? += amount;
 
     emit!(LiquidityRemoved {
         market: ctx.accounts.market.key(),
@@ -79,7 +89,11 @@ pub fn handler(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
         timestamp: Clock::get()?.unix_timestamp,
     });
 
-    msg!("Liquidity removed: {} LP tokens burned, {} lamports received", lp_tokens, amount);
+    msg!(
+        "Liquidity removed: {} LP tokens burned, {} lamports received",
+        lp_tokens,
+        amount
+    );
 
     Ok(())
 }

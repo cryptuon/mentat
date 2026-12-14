@@ -43,11 +43,7 @@ pub struct SubmitProof<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handler(
-    ctx: Context<SubmitProof>,
-    proof_data: String,
-    outcome_index: u8,
-) -> Result<()> {
+pub fn handler(ctx: Context<SubmitProof>, proof_data: String, outcome_index: u8) -> Result<()> {
     // Validate proof data length
     require!(
         proof_data.len() <= MAX_PROOF_DATA_LENGTH,

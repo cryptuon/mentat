@@ -48,11 +48,7 @@ pub struct OpenDispute<'info> {
     pub system_program: Program<'info, System>,
 }
 
-pub fn handler(
-    ctx: Context<OpenDispute>,
-    reason: String,
-    stake_amount: u64,
-) -> Result<()> {
+pub fn handler(ctx: Context<OpenDispute>, reason: String, stake_amount: u64) -> Result<()> {
     // Validate dispute reason length
     require!(
         reason.len() <= MAX_DISPUTE_REASON_LENGTH,
