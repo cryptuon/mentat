@@ -10,7 +10,8 @@ Mentat is building **AI-native, verifiably-resolved prediction markets on
 Solana**. The thesis for 2026: prediction markets are only as trustworthy as
 the mechanism that resolves them, and the two forces reshaping crypto this year
 — **on-chain, verifiable AI** and **cryptographic attestation of real-world
-data** — let us remove the trusted human arbiter from that mechanism entirely.
+data** — let us shrink the trusted human arbiter in that mechanism to a small, explicit,
+auditable trust assumption.
 
 Three properties define the endpoint:
 
@@ -21,10 +22,13 @@ Three properties define the endpoint:
 - **Human-curated quality.** Agents draft; curators approve. A bulk-action
   curation console with diff view, version history, and an audit trail keeps a
   human accountable for what goes live, without making humans the bottleneck.
-- **zkTLS-resolved settlement, no trusted arbiter.** Outcomes are settled by
-  zkTLS proofs that cryptographically attest to what a real-world HTTPS source
-  said, verified on-chain by the `market-settlement` program. The resolver is
-  math and a public source, not a committee.
+- **zkTLS-resolved settlement with a minimal, explicit trust assumption.**
+  Outcomes are settled from zkTLS attestations of what a real-world HTTPS
+  source said, checked on-chain by the `market-settlement` program. On-chain,
+  a notary or attestor signature stands in for the TLS session, so the
+  remaining trust is in that key set plus a bounded dispute window, not a
+  committee or token vote. Today `verify_proof` is a caller-supplied boolean;
+  replacing it is the core of M4.
 
 ## Milestones
 
@@ -61,7 +65,8 @@ Three properties define the endpoint:
 The goal is a **live, credibly-resolved market catalogue on Solana
 mainnet-beta** for the least capital and engineering risk — not a feature-
 complete exchange. The scaffolding that already exists (agent pipeline,
-FastAPI backend, both Anchor programs, indexer, wallet integration) means the
+FastAPI backend, both Anchor programs, indexer, wallet integration; see the
+README's current-status section for what is still placeholder) means the
 remaining spend is concentrated in a handful of production-viability risks:
 
 1. **zkTLS prover reliability & coverage.** `apps/proof-service/` is the
@@ -85,7 +90,8 @@ remaining spend is concentrated in a handful of production-viability risks:
    data, timezone/rounding disputes. The `open_dispute` / `resolve_dispute`
    path plus a bounded dispute window is the cheapest safety net; the fallback
    logic the Draft agent already emits per market is the first line.
-5. **Monitoring.** Reuse the existing TypeScript indexer + WebSocket feed to
+5. **Monitoring.** Reuse the existing TypeScript indexer (RPC log subscription
+   into PostgreSQL) to
    watch proof submission, verification latency, resolution outcomes, and
    liquidity depth. Alerting on stuck resolutions and failed proofs is what
    makes a thin launch operable by a small team.

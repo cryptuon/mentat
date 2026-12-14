@@ -64,7 +64,7 @@
 ### ✅ Completed Components
 
 #### 1. Backend API (FastAPI + PostgreSQL)
-- **Status**: ✅ Production-ready
+- **Status**: Prototype (not audited; see README "Current Status")
 - **Location**: `apps/backend/`
 - **Features**:
   - JWT authentication (wallet + email/password)
@@ -76,31 +76,32 @@
 - **Documentation**: `apps/backend/README.md`
 
 #### 2. AI Agent System (DSPy)
-- **Status**: ✅ Production-ready
+- **Status**: Prototype (not audited; see README "Current Status")
 - **Location**: `apps/ai-agents/`
 - **Agents**:
-  - Scout Agent (source research) - 3s avg
-  - Draft Agent (market generation) - 8s avg
-  - Validator Agent (quality checks) - 4s avg
+  - Scout Agent (source research)
+  - Draft Agent (market generation)
+  - Validator Agent (quality checks)
+  - (latency not yet benchmarked)
   - Orchestrator (pipeline management)
 - **Features**:
-  - OpenAI GPT-4 & Anthropic Claude support
+  - OpenAI and Anthropic model support (via DSPy)
   - Async/sync API
   - Configurable validation thresholds
   - Complete audit trail
 - **Documentation**: `apps/ai-agents/README.md`, `docs/AI-AGENTS-SUMMARY.md`
 
 #### 3. Creator Studio (Vue 3)
-- **Status**: ✅ Production-ready
+- **Status**: Prototype (not audited; see README "Current Status")
 - **Location**: `apps/web/src/views/CreatorStudio.vue`
 - **Features**:
-  - AI-powered market generation (~15s)
+  - AI-powered market generation
   - Real-time progress feedback
   - Validation score display
   - Draft preview with edit
 
 #### 4. Curator Console (Vue 3)
-- **Status**: ✅ Production-ready
+- **Status**: Prototype (not audited; see README "Current Status")
 - **Location**: `apps/web/src/views/CuratorConsole.vue`
 - **Features**:
   - Queue management
@@ -109,7 +110,7 @@
   - Version history
 
 #### 5. Web-Backend Integration
-- **Status**: ✅ Production-ready
+- **Status**: Prototype (not audited; see README "Current Status")
 - **Features**:
   - Axios API client with JWT interceptors
   - Type adapters (camelCase ↔ snake_case)

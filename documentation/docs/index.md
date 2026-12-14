@@ -1,14 +1,15 @@
 # Mentat Protocol
 
-**AI-native prediction markets on Solana, resolved by zkTLS proofs and bootstrapped with curator-verified agent workflows.**
+**AI-drafted, human-curated prediction markets on Solana, with zkTLS-based resolution in development.**
 
 !!! warning "Under active development"
 
-    Mentat is under active development. APIs, schemas, and on-chain
-    layouts may change. Production use at your own risk. Issues and
+    Mentat is a prototype under active development. APIs, schemas, and
+    on-chain layouts will change. The programs are not audited and zkTLS
+    verification is not implemented yet. Do not use it with real funds. Issues and
     PRs are welcome — see the [GitHub repo](https://github.com/cryptuon/mentat).
 
-Mentat couples AI-assisted market creation with on-chain settlement so anyone can launch a high-quality prediction market quickly: AI agents draft the question, resolution criteria, and liquidity terms; human curators approve the draft; Solana programs handle trading and settlement; zkTLS proofs bridge real-world data on-chain without trusted arbiters.
+Mentat couples AI-assisted market creation with on-chain settlement so anyone can launch a high-quality prediction market quickly: AI agents draft the question, resolution criteria, and liquidity terms; human curators approve the draft; Solana programs handle trading and settlement; the planned zkTLS path will bring attested real-world data on-chain so resolution relies on an explicit notary/attestor key and a dispute window rather than a committee.
 
 ## What you can do here
 
@@ -33,7 +34,7 @@ These docs are organized around how you'd actually approach the protocol:
 | Blockchain | Solana, Anchor |
 | Wallets | Phantom, Solflare |
 | Auth | JWT (wallet + email/password) |
-| Indexer | Node.js / TypeScript, PostgreSQL, WebSocket |
+| Indexer | Node.js / TypeScript, PostgreSQL (RPC log subscription) |
 | Verification | zkTLS (planned for M4) |
 
 ## Source of truth

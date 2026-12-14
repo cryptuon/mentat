@@ -2,14 +2,17 @@
 
 **[🌐 Site](https://mentat.cryptuon.com/) · [📚 Docs](https://docs.cryptuon.com/mentat/) · [🔬 Cryptuon Research](https://github.com/cryptuon)**
 
-> **Active development.** Mentat is under active development. APIs,
-> schemas, and on-chain layouts may change between releases.
-> Production use at your own risk. Issues and PRs welcome.
+> **Prototype, not audited.** Mentat is under active development. APIs,
+> schemas, and on-chain layouts will change. The Anchor programs have not been
+> audited and settlement is still partly placeholder code (see
+> [Current status](#current-status)). Do not use it with real funds.
+> Issues and PRs welcome.
 
-**AI-native prediction markets on Solana.** Markets are *drafted by AI agents*,
-*curated by humans*, and *resolved by zkTLS proofs* that cryptographically
-attest to real-world data — so outcomes settle against a verifiable source
-instead of a trusted arbiter.
+**AI-drafted, human-curated prediction markets on Solana, with zkTLS-based
+resolution in development.** Markets are *drafted by AI agents* and *curated by
+humans*. The goal is for outcomes to be *resolved from zkTLS attestations* of a
+named HTTPS source, so settlement depends on a small, explicit trust assumption
+instead of a committee or token vote. That resolution path is not built yet.
 
 - Website: [https://mentat.cryptuon.com/](https://mentat.cryptuon.com/)
 - Documentation: [https://docs.cryptuon.com/mentat/](https://docs.cryptuon.com/mentat/)
@@ -22,17 +25,21 @@ Two of the year's defining crypto narratives — **on-chain, verifiable AI** and
 **cryptographic attestation of real-world data** — meet directly in the design
 of a prediction market. A market is only as trustworthy as the mechanism that
 resolves it, and today that mechanism is almost always a trusted oracle or a
-human committee. Mentat removes both:
+human committee. Mentat is an attempt to shrink that trust:
 
 - **Agent-drafted markets.** A Scout → Draft → Validator agent pipeline turns a
   one-line idea into a fully specified market — question, outcomes, resolution
-  criteria, and a candidate verifiable data source — in roughly 15 seconds.
-  Verifiable AI here isn't a slogan: every draft is quality-, safety-, and
-  clarity-scored, and a human curator approves it before it goes live.
-- **zkTLS resolution, no trusted arbiter.** Outcomes are settled by zkTLS proofs
-  that attest to what a real-world HTTPS source actually returned, verified
-  on-chain by the `market-settlement` program. The resolver is math plus a
-  public source — not a company, a multisig, or a vote.
+  criteria, and a candidate data source. The Validator agent scores each draft
+  for quality, safety, and clarity (LLM-assigned scores, not a guarantee), and
+  a human curator approves it before it goes live. Generation latency has not
+  been benchmarked yet.
+- **zkTLS resolution (in development).** The plan is to settle outcomes from
+  zkTLS attestations of what a real-world HTTPS source returned, checked by the
+  `market-settlement` program. Note that zkTLS does not remove trust entirely:
+  on-chain, a notary or attestor signature stands in for the TLS session, so
+  the trust moves to that key
+  ([TLSNotary, June 2026](https://tlsnotary.org/blog/2026/06/17/public-verifiability/)).
+  Today `verify_proof` is a boolean set by the caller, with no proof check.
 
 ## Vision
 - **Permissionless creation:** AI agents draft market questions, resolution criteria, and liquidity terms so anyone can launch high-quality markets with minimal friction — and a human curator stays accountable for what ships.
@@ -41,49 +48,60 @@ human committee. Mentat removes both:
 
 ## How Mentat compares
 
-Honest positioning against the incumbents. Mentat's resolution and drafting
-model is the differentiator; the incumbents are more mature and more liquid
-today.
+Positioning against the incumbents. The Mentat column describes the design
+target; see [Current status](#current-status) for what is built. The
+incumbents are live, liquid and far more mature.
 
 | Dimension | Mentat | Polymarket | Kalshi | Trusted-oracle markets |
 |-----------|--------|-----------|--------|------------------------|
 | **Market creation** | AI-drafted, human-curated | Team / community proposed | Exchange-listed only | Manual |
-| **Resolution** | zkTLS proof of an HTTPS source, verified on-chain | UMA optimistic oracle (token-holder vote) | Regulated exchange (CFTC) | Oracle operator / committee |
-| **Trusted arbiter?** | No — math + public source | Yes — dispute resolution by voters | Yes — the exchange | Yes — the oracle |
+| **Resolution** | Planned: zkTLS attestation of an HTTPS source, checked on-chain | UMA optimistic oracle (token-holder vote) | Regulated exchange (CFTC) | Oracle operator / committee |
+| **Trusted arbiter?** | Goal: only an explicit notary/attestor key plus a dispute window | Yes — dispute resolution by voters | Yes — the exchange | Yes — the oracle |
 | **Chain** | Solana | Polygon | Off-chain / regulated | Various |
 | **Liquidity & maturity** | Early, pre-production | Deep, live | Deep, regulated | Varies |
-| **Verifiability** | Anyone can re-check the proof | Depends on the dispute vote | Trust the exchange | Trust the operator |
+| **Verifiability** | Planned: anyone can re-check the attestation | Depends on the dispute vote | Trust the exchange | Trust the operator |
 
 Tradeoffs to be clear about: zkTLS resolution only works when a market's
-outcome is attestable from a real-world HTTPS source, and Mentat is early —
+outcome is attestable from a real-world HTTPS source, it still trusts the
+notary or attestor that witnessed the session, and Mentat is early:
 liquidity, source coverage, and audits are still ahead of us (see
 [`ROADMAP.md`](./ROADMAP.md)).
 
 ## Current Status
 
-Mentat is past its Creator MVP (M2) and on-chain launch (M3) milestones. The
-codebase contains:
+Mentat is a working prototype. What exists today:
 
-- **AI-Powered Market Creation** &mdash; generate markets from ideas in
-  approximately 15 seconds via the Scout / Draft / Validator agent pipeline
-- **Human Curation Workflow** &mdash; bulk actions, diff view, version history
-- **Full-Stack Implementation** &mdash; Vue 3 frontend, FastAPI backend,
-  PostgreSQL
-- **Authentication** &mdash; JWT with wallet and email/password support
-- **Solana Programs** &mdash; `market-factory` and `market-settlement` Anchor
-  programs with generated IDLs
-- **Event Indexer** &mdash; TypeScript indexer with PostgreSQL storage and a
-  WebSocket feed
-- **Wallet Integration** &mdash; Phantom and Solflare support, transaction
-  signing, balance queries
-- **Trading Interface** &mdash; trading panel, position cards, and trade
-  confirmation modals wired to the on-chain programs
+- **AI-assisted market drafting**: a Scout / Draft / Validator pipeline built
+  on DSPy (OpenAI or Anthropic models). The Scout agent asks the model for
+  candidate sources; it does not yet check that a source is zkTLS-attestable.
+- **Curation workflow**: FastAPI backend and Vue 3 Curator Console with bulk
+  actions, diff view and version history.
+- **Authentication**: JWT with email/password. Wallet-only login has no
+  signature check yet, so it is disabled outside `ENVIRONMENT=development`.
+- **Anchor programs**: `market-factory` (markets, a simple per-outcome AMM,
+  liquidity) and `market-settlement` (proof records, resolution, disputes).
+  They compile and have unit tests for some helpers; there is no end-to-end
+  test suite against a local validator in CI yet.
+- **Event indexer (scaffold)**: a TypeScript service with a PostgreSQL schema,
+  an Anchor event parser and an RPC log subscription. Indexing is switched off
+  in `apps/indexer/src/index.ts` until the program IDLs are loaded, and there
+  is no backfill after downtime yet.
+- **Wallet integration**: Phantom and Solflare via the Solana wallet adapter.
 
-Up next: zkTLS oracle integration, automated settlement, and a hardening pass
-ahead of a production launch.
+What is placeholder or missing (tracked as issues):
 
-See [`docs/M2-COMPLETION-SUMMARY.md`](./docs/M2-COMPLETION-SUMMARY.md) and
-[`PROJECT-STATUS.md`](./PROJECT-STATUS.md) for milestone detail.
+- No zkTLS verification: `verify_proof` trusts a caller-supplied boolean, and
+  any signer can verify proofs and resolve markets. `apps/proof-service/` is
+  empty.
+- `claim_payout` uses a hard-coded share count and does not transfer lamports;
+  resolution does not update the market account in `market-factory`.
+- The AMM's slippage check ignores price, and the pricing model needs review.
+- Several web views (Discovery Hub, Market Detail, Account Dashboard, Proof
+  Submission) still read from `mockApi.ts`.
+- `/api/v1/ai/refine-draft` and `/api/v1/ai/validate-draft` return 501.
+
+See [`PROJECT-STATUS.md`](./PROJECT-STATUS.md) and the
+[issue tracker](https://github.com/cryptuon/mentat/issues) for detail.
 
 ## Quick Start
 
@@ -145,7 +163,7 @@ READMEs under [`apps/`](./apps/).
 - **AI-Assisted Creation**: Describe your market idea, AI generates the full specification
 - **Real-Time Progress**: Watch Scout, Draft, and Validator agents work
 - **Validation Scores**: See quality, safety, and clarity scores before submission
-- **Iterative Refinement**: Request AI improvements based on curator feedback
+- **Iterative Refinement** (planned): Request AI improvements based on curator feedback
 
 ### For Curators
 - **Bulk Operations**: Claim, approve, or reject multiple drafts at once
@@ -197,13 +215,13 @@ milestones, and the **cheapest path to production**. Milestone summary:
   - Curator Console with bulk operations
   - Web-backend integration
 
-- ✅ **M3 - On-Chain Launch** (Complete)
+- 🚧 **M3 - On-Chain Prototype** (Scaffolded; settlement still placeholder)
   - Solana programs (`market-factory`, `market-settlement`)
-  - Event indexer with WebSocket feed
+  - Event indexer (RPC log subscription to PostgreSQL)
   - Wallet integration (Phantom, Solflare)
   - Trading interface
 
-- 🚧 **M4 - zkTLS Integration** (In Progress)
+- 📋 **M4 - zkTLS Integration** (Next)
   - zkTLS oracle implementation
   - Automated settlement
   - Resolution verification
@@ -220,7 +238,7 @@ milestones, and the **cheapest path to production**. Milestone summary:
 |-------|-----------|
 | **Frontend** | Vue 3, Pinia, TypeScript, Vite |
 | **Backend** | FastAPI, TortoiseORM, PostgreSQL, Aerich |
-| **AI** | DSPy, OpenAI GPT-4, Anthropic Claude |
+| **AI** | DSPy, OpenAI or Anthropic models |
 | **Blockchain** | Solana, Anchor |
 | **Indexer** | Node.js, TypeScript, PostgreSQL, WebSocket |
 | **Wallets** | Phantom, Solflare |
@@ -236,7 +254,7 @@ mentat/
 │   ├── web/              # Vue 3 frontend
 │   ├── ai-agents/        # DSPy AI agents (Scout, Draft, Validator)
 │   ├── indexer/          # Node.js/TypeScript Solana event indexer
-│   ├── proof-service/    # zkTLS proof submission service
+│   ├── proof-service/    # zkTLS proof service (planned; empty today)
 │   └── solana-programs/  # Anchor programs (market-factory, market-settlement)
 ├── documentation/        # MkDocs source for docs.cryptuon.com/mentat
 ├── docs/                 # Design notes, milestone reports, deep-dives
@@ -245,16 +263,14 @@ mentat/
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Make your changes and test
-4. Commit with clear messages (`git commit -m 'Add feature'`)
-5. Push to your branch (`git push origin feature/your-feature`)
-6. Open a Pull Request
+Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md) and
+[`AGENTS.md`](./AGENTS.md) (exact build, lint and test commands, which match
+CI). Open work is on the [roadmap board](https://github.com/orgs/cryptuon/projects/1);
+issues labelled `good first issue`, `help wanted` and `agent-ready` are good
+places to start. Comment on an issue to claim it.
 
-See component READMEs for specific development guidelines:
-- [Backend README](./apps/backend/README.md)
-- [AI Agents README](./apps/ai-agents/README.md)
+Security problems: please use GitHub private vulnerability reporting, not a
+public issue (see [`SECURITY.md`](./SECURITY.md)).
 
 ## Support
 
@@ -265,13 +281,12 @@ See component READMEs for specific development guidelines:
 
 ## License
 
-Mentat is released under the MIT license. See [`LICENSE`](./LICENSE) if
-present in the repository.
+Mentat is released under the MIT license. See [`LICENSE`](./LICENSE).
 
 ---
 
-**Current Milestone**: M3 - On-Chain Launch (complete)
-**Next Milestone**: M4 - zkTLS Integration
+**Current milestone**: M3 - On-chain prototype (settlement hardening)
+**Next milestone**: M4 - zkTLS integration
 
 ---
 
