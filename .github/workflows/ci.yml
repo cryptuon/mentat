@@ -17,6 +17,7 @@ jobs:
   solana-programs:
     name: Anchor programs (fmt, clippy, unit tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/solana-programs
@@ -36,6 +37,7 @@ jobs:
   backend:
     name: Backend (ruff, pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/backend
@@ -51,6 +53,7 @@ jobs:
   ai-agents:
     name: AI agents (ruff, pytest)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/ai-agents
@@ -66,6 +69,7 @@ jobs:
   web:
     name: Web (build)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
@@ -76,12 +80,16 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
+      # Install scripts are skipped: the wallet-adapter tree pulls in native
+      # hardware-wallet modules (usb, node-hid) whose builds stall on CI and
+      # are not needed for a vite build.
+      - run: npm ci --ignore-scripts
       - run: npm run build
 
   indexer:
     name: Indexer (typecheck, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/indexer
