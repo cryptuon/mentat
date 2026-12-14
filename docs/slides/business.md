@@ -78,16 +78,18 @@ class: lead
 
 - **Phase I**: curated launch, price & headline markets, manual proof hash  
 - **Phase II**: multi-source proofs, automated ingestion, richer social graph  
-- **Phase III**: fully permissionless agent prompts, governance liquid staking, cross-chain receipts
+- **Phase III**: fully permissionless agent prompts, community governance, cross-chain receipts
 
 ---
 
 ## Ask
 
-- Strategic partners for regulated rollouts and liquidity bootstrapping  
+- Contributors for protocol, frontend and research work  
 - Proof ops & zkTLS specialists to tighten SLAs  
 - Community leads to run sietches (topic hubs)  
-- Investors who vibe with Arrakis lore *and* hard cryptography
+- Reviewers and auditors who vibe with Arrakis lore *and* hard cryptography
+
+_Updated December 2026: Cryptuon Research is community-driven, with no company or legal entity behind it, and does not raise money. Any Mentat token is for the community to decide by consensus and would be earned through contribution, never sold._
 
 ---
 

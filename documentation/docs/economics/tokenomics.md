@@ -1,4 +1,6 @@
-# Tokenomics & Incentive Design
+# Fees & Incentive Design
+
+> **Updated December 2026:** This page describes protocol fees, bonds and bounties paid in the market quote asset (e.g. USDC). It is not a token design. The earlier idea of a Mentat governance token has been withdrawn. Whether Mentat ever has a token is for the community to decide by consensus, once it is ready for mainnet. Any token would be earned through contribution or protocol work and never sold, with no team, advisor or investor allocation, and the maintainer bound by the same rules as every contributor. Cryptuon Research is community-driven, with no company or legal entity behind it; a DAO will be formed as the community grows. All parameters below are draft testnet defaults, not commitments.
 
 Mentat’s economics align market quality, timely resolution, and protocol sustainability. This document captures the initial fee structure, staking mechanics, and reward flows for the Solana MVP.
 
@@ -39,11 +41,10 @@ Parameters can be overridden for special markets, but the UI defaults should enc
 ## Curator Incentives
 - Curators earn reputation points tracked off-chain initially.
 - Once weekly, active curators share a stipend funded from Treasury (target: 10 % of weekly protocol revenue).
-- Future phases may require curators to stake Mentat governance tokens; for MVP, focus on rapid iteration and accurate approvals.
 
 ## Treasury Utilization
 - Pays for AI model usage, audits, bug bounties, and liquidity incentives.
-- Governance (initially core team multisig) controls disbursements.
+- Disbursements are decided by the community (a public multisig at first, then the DAO once it exists).
 - Public dashboard should report incoming fees and spending to maintain transparency.
 
 ## Flow Summary
@@ -54,7 +55,6 @@ Parameters can be overridden for special markets, but the UI defaults should enc
 5. **Post-Resolution:** Stake refund or slash executed based on outcome; Treasury updates ledger.
 
 ## Future Considerations
-- Introduce Mentat governance token for ballot-weighted parameter changes.
 - Dynamic fee tiers based on market risk, liquidity depth, or curator reputation.
 - Insurance fund for systemic failures (e.g., proof provider outage).
 - Optional revenue share to communities hosting market embeds.

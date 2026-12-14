@@ -196,7 +196,7 @@ larger archive of design notes and milestone reports lives in
 ### Blockchain & Economics
 - [Solana Market Schema](./docs/solana-market-schema.md) - On-chain program design
 - [Fee Model](./docs/fee-model.md) - Platform economics
-- [Tokenomics](./docs/tokenomics.md) - Token design
+- [Fees & incentives](./docs/tokenomics.md) - Protocol fees, bonds and bounties (no token)
 
 ## Roadmap
 

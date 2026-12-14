@@ -93,7 +93,7 @@ nav:
       - Market Standard: markets/market-standard.md
       - Solana Market Schema: markets/solana-market-schema.md
   - Economics:
-      - Tokenomics: economics/tokenomics.md
+      - Fees & incentives: economics/tokenomics.md
       - Fee Model: economics/fee-model.md
   - Implementation:
       - AI Agents: implementation/ai-agents.md
