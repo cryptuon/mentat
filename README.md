@@ -103,6 +103,8 @@ What is placeholder or missing (tracked as issues):
 See [`PROJECT-STATUS.md`](./PROJECT-STATUS.md) and the
 [issue tracker](https://github.com/cryptuon/mentat/issues) for detail.
 
+**Token:** none exists, and this repo contains no token code. Whether Mentat ever has a token is for the community to decide by consensus; any token would be earned, never sold.
+
 ## Quick Start
 
 ### Backend Setup
