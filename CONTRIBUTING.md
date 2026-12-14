@@ -13,6 +13,24 @@ When opening an issue, please include:
 
 If you have a fix or workaround, mention it — even partial information helps.
 
+## Pick an issue
+
+- All open work is on the public roadmap board: https://github.com/orgs/cryptuon/projects/1
+- Labels: [`good first issue`](https://github.com/cryptuon/mentat/labels/good%20first%20issue) marks small, self-contained items; [`help wanted`](https://github.com/cryptuon/mentat/labels/help%20wanted) marks work the maintainers would welcome; [`agent-ready`](https://github.com/cryptuon/mentat/labels/agent-ready) marks issues that name the files involved and have "Done when" criteria, suitable for a coding agent.
+- Comment on an issue to claim it before you start, keep each PR to one issue, and link it with `Fixes #N`.
+- Issues without these labels may need a design decision first; the linked RFC discussions are the place to weigh in.
+- The org-wide guide is at https://github.com/cryptuon/.github/blob/main/CONTRIBUTING.md and the code of conduct at https://github.com/cryptuon/.github/blob/main/CODE_OF_CONDUCT.md.
+
+## Development setup
+
+[`AGENTS.md`](./AGENTS.md) lists the exact build, lint and test commands for each app (they match CI) and the repository layout. In short: Anchor programs in `apps/solana-programs` (Rust), backend and AI agents in `apps/backend` and `apps/ai-agents` (Python 3.12, uv), web app and indexer in `apps/web` and `apps/indexer` (Node 22).
+
+Ground rules specific to Mentat:
+
+- Never commit keypairs, wallet files or `.env` files, and never deploy to mainnet-beta or use a funded wallet. Localnet and devnet only.
+- Do not add performance or security claims to the README or docs without a reproducible benchmark or test in the repo.
+- Tests should run offline: no API keys, databases or validators unless clearly marked.
+
 ## Pull requests
 
 1. **Fork** the repository and create a feature branch from `main`.
@@ -57,11 +75,11 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 
 ## Questions
 
-Open an issue tagged `question` if you're unsure about:
+Ask in [Q&A discussions](https://github.com/cryptuon/mentat/discussions/categories/q-a) if you're unsure about:
 
 - Whether a contribution is in scope
 - How to set up the development environment
 - Architecture or design decisions
 - Whether a feature is planned
 
-Reaching the maintainer privately: **me@dipankar.name**.
+Reaching the maintainers privately: **contact@cryptuon.com**. For security issues, see [`SECURITY.md`](./SECURITY.md).
