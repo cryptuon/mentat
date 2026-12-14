@@ -148,24 +148,30 @@ pub fn handler(
             .checked_sub(lamports)
             .ok_or(MarketError::InsufficientLiquidity)?;
 
-        // Update position
-        position.shares[outcome_index as usize] = position.shares[outcome_index as usize]
-            .checked_sub(amount_after_fee)
-            .ok_or(MarketError::MathOverflow)?;
-
-        // Calculate realized P&L
-        let cost_basis = position
-            .total_invested
-            .checked_mul(amount_after_fee)
-            .ok_or(MarketError::MathOverflow)?
-            .checked_div(position.shares.iter().sum::<u64>())
-            .ok_or(MarketError::DivisionByZero)?;
+        // Realized P&L: cost basis of the sold shares is computed against the
+        // position size *before* the sale, so selling an entire position does
+        // not divide by zero.
+        let total_shares_before: u64 = position.shares.iter().sum();
+        let cost_basis = cost_basis_for_sale(
+            position.total_invested,
+            amount_after_fee,
+            total_shares_before,
+        )?;
         let pnl = (lamports as i64)
             .checked_sub(cost_basis as i64)
             .ok_or(MarketError::MathOverflow)?;
         position.realized_pnl = position
             .realized_pnl
             .checked_add(pnl)
+            .ok_or(MarketError::MathOverflow)?;
+        position.total_invested = position
+            .total_invested
+            .checked_sub(cost_basis)
+            .ok_or(MarketError::MathOverflow)?;
+
+        // Update position
+        position.shares[outcome_index as usize] = position.shares[outcome_index as usize]
+            .checked_sub(amount_after_fee)
             .ok_or(MarketError::MathOverflow)?;
 
         // Transfer lamports from pool to trader
@@ -288,6 +294,18 @@ fn calculate_lamports_for_sell(
     Ok(lamports)
 }
 
+/// Pro-rata cost basis of `shares_sold` out of a position holding
+/// `total_shares` (summed across outcomes) with `total_invested` lamports.
+fn cost_basis_for_sale(total_invested: u64, shares_sold: u64, total_shares: u64) -> Result<u64> {
+    require!(total_shares > 0, MarketError::InsufficientShares);
+    let basis = (total_invested as u128)
+        .checked_mul(shares_sold as u128)
+        .ok_or(MarketError::MathOverflow)?
+        .checked_div(total_shares as u128)
+        .ok_or(MarketError::DivisionByZero)?;
+    u64::try_from(basis).map_err(|_| error!(MarketError::MathOverflow))
+}
+
 /// Calculate price with precision
 fn calculate_price(lamports: u64, shares: u64) -> u64 {
     if shares == 0 {
@@ -308,4 +326,36 @@ fn check_slippage(_price: u64, max_slippage_bps: u16) -> Result<()> {
         MarketError::SlippageExceeded
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cost_basis_full_position_sale_does_not_divide_by_zero() {
+        // Selling the whole position used to divide by the post-sale share
+        // count (zero) and fail with DivisionByZero.
+        assert_eq!(cost_basis_for_sale(1_000, 50, 50).unwrap(), 1_000);
+    }
+
+    #[test]
+    fn cost_basis_partial_sale_is_pro_rata() {
+        assert_eq!(cost_basis_for_sale(1_000, 25, 100).unwrap(), 250);
+    }
+
+    #[test]
+    fn cost_basis_large_values_do_not_overflow() {
+        // u64 * u64 would overflow; the u128 intermediate must not.
+        let invested = 5_000_000_000_000u64;
+        assert_eq!(
+            cost_basis_for_sale(invested, 4_000_000_000, 8_000_000_000).unwrap(),
+            invested / 2
+        );
+    }
+
+    #[test]
+    fn cost_basis_rejects_empty_position() {
+        assert!(cost_basis_for_sale(1_000, 1, 0).is_err());
+    }
 }
