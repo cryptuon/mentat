@@ -1,6 +1,5 @@
 """Market-related Pydantic schemas for API validation."""
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -36,7 +35,7 @@ class ResolutionSourceCreate(BaseModel):
     source_url: str = Field(..., max_length=500)
     source_type: str = Field("api", max_length=50)
     priority: int = 0
-    expected_data_pattern: Optional[str] = None
+    expected_data_pattern: str | None = None
     min_confirmations: int = 1
 
 
@@ -47,7 +46,7 @@ class ResolutionSourceResponse(BaseModel):
     source_url: str
     source_type: str
     priority: int
-    expected_data_pattern: Optional[str]
+    expected_data_pattern: str | None
     min_confirmations: int
 
     class Config:
@@ -58,8 +57,8 @@ class MarketCreateRequest(BaseModel):
     """Schema for creating a new market (usually from approved draft)."""
 
     question_text: str = Field(..., min_length=10)
-    summary: Optional[str] = Field(None, max_length=500)
-    ai_rationale: Optional[str] = None
+    summary: str | None = Field(None, max_length=500)
+    ai_rationale: str | None = None
     topic_tags: list[str] = Field(default_factory=list)
     external_links: list[str] = Field(default_factory=list)
 
@@ -68,9 +67,9 @@ class MarketCreateRequest(BaseModel):
 
     # Resolution
     primary_sources: list[str] = Field(default_factory=list)
-    trigger_condition: Optional[str] = None
-    fallback_logic: Optional[str] = None
-    invalidation_clause: Optional[str] = None
+    trigger_condition: str | None = None
+    fallback_logic: str | None = None
+    invalidation_clause: str | None = None
     resolution_sources: list[ResolutionSourceCreate] = Field(default_factory=list)
 
     # Economics
@@ -86,30 +85,30 @@ class MarketCreateRequest(BaseModel):
     fee_split_treasury_bps: int = Field(50, ge=0)
 
     # Timestamps
-    open_at: Optional[datetime] = None
-    lock_at: Optional[datetime] = None
-    resolution_deadline: Optional[datetime] = None
+    open_at: datetime | None = None
+    lock_at: datetime | None = None
+    resolution_deadline: datetime | None = None
     dispute_window_hours: int = Field(72, ge=1)
 
 
 class MarketUpdateRequest(BaseModel):
     """Schema for updating market metadata (pre-deployment only)."""
 
-    summary: Optional[str] = None
-    topic_tags: Optional[list[str]] = None
-    external_links: Optional[list[str]] = None
-    trigger_condition: Optional[str] = None
-    fallback_logic: Optional[str] = None
-    invalidation_clause: Optional[str] = None
+    summary: str | None = None
+    topic_tags: list[str] | None = None
+    external_links: list[str] | None = None
+    trigger_condition: str | None = None
+    fallback_logic: str | None = None
+    invalidation_clause: str | None = None
 
 
 class MarketListResponse(BaseModel):
     """Compact market response for list views (mobile/web discovery)."""
 
     id: UUID
-    market_id: Optional[int]
+    market_id: int | None
     question_text: str
-    summary: Optional[str]
+    summary: str | None
     topic_tags: list[str]
     state: MarketState
     outcomes: list[MarketOutcomeResponse]
@@ -117,7 +116,7 @@ class MarketListResponse(BaseModel):
     total_liquidity: float
     unique_traders: int
     created_at: datetime
-    resolution_deadline: Optional[datetime]
+    resolution_deadline: datetime | None
     creator_wallet: str
 
     class Config:
@@ -128,20 +127,20 @@ class MarketDetailResponse(BaseModel):
     """Full market response with all details."""
 
     id: UUID
-    market_id: Optional[int]
+    market_id: int | None
     version: int
     question_text: str
-    summary: Optional[str]
-    ai_rationale: Optional[str]
-    ai_rationale_hash: Optional[str]
+    summary: str | None
+    ai_rationale: str | None
+    ai_rationale_hash: str | None
     topic_tags: list[str]
     external_links: list[str]
 
     # Resolution
     primary_sources: list[str]
-    trigger_condition: Optional[str]
-    fallback_logic: Optional[str]
-    invalidation_clause: Optional[str]
+    trigger_condition: str | None
+    fallback_logic: str | None
+    invalidation_clause: str | None
     resolution_sources: list[ResolutionSourceResponse]
 
     # Economics
@@ -161,15 +160,15 @@ class MarketDetailResponse(BaseModel):
     # Timestamps
     created_at: datetime
     updated_at: datetime
-    open_at: Optional[datetime]
-    lock_at: Optional[datetime]
-    resolution_deadline: Optional[datetime]
+    open_at: datetime | None
+    lock_at: datetime | None
+    resolution_deadline: datetime | None
     dispute_window_hours: int
-    resolved_at: Optional[datetime]
+    resolved_at: datetime | None
 
     # On-chain
-    on_chain_address: Optional[str]
-    metadata_uri: Optional[str]
+    on_chain_address: str | None
+    metadata_uri: str | None
 
     # Stats
     total_volume: float

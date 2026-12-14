@@ -1,10 +1,13 @@
 """AI generation endpoints for market creation."""
-import asyncio
 import sys
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+
+from src.middleware.auth import get_current_user
+from src.models.curation import DraftStatus, MarketDraft
+from src.models.user import User
 
 # Add AI agents to path
 ai_agents_path = Path(__file__).parent.parent.parent.parent.parent / "ai-agents"
@@ -18,10 +21,6 @@ except ImportError:
     # AI agents not available
     MarketCreationOrchestrator = None
     AIMarketTopic = None
-
-from src.middleware.auth import get_current_user
-from src.models.curation import MarketDraft, DraftStatus
-from src.models.user import User
 
 router = APIRouter()
 

@@ -1,12 +1,11 @@
 """Draft endpoints for creator studio workflow."""
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.middleware.auth import get_current_user
-from src.models.curation import CurationActionType, DraftStatus, MarketDraft
+from src.models.curation import DraftStatus, MarketDraft
 from src.models.user import User
 from src.schemas.curation import (
     DraftCreateRequest,
@@ -45,7 +44,7 @@ async def create_draft(
 
 @router.get("/", response_model=list[DraftListResponse])
 async def list_my_drafts(
-    status: Optional[DraftStatus] = Query(None, description="Filter by status"),
+    status: DraftStatus | None = Query(None, description="Filter by status"),
     limit: int = Query(50, le=100),
     offset: int = Query(0),
     current_user: User = Depends(get_current_user),

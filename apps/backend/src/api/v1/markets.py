@@ -1,12 +1,11 @@
 """Market endpoints for discovery, detail, and management."""
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from tortoise.expressions import Q
 
-from src.middleware.auth import get_current_user, get_optional_user
-from src.models.market import Market, MarketOutcome, MarketState
+from src.middleware.auth import get_optional_user
+from src.models.market import Market, MarketState
 from src.models.user import User
 from src.schemas.market import MarketDetailResponse, MarketListResponse
 
@@ -15,14 +14,14 @@ router = APIRouter()
 
 @router.get("/", response_model=list[MarketListResponse])
 async def list_markets(
-    state: Optional[MarketState] = Query(None, description="Filter by state"),
-    tags: Optional[str] = Query(None, description="Comma-separated topic tags"),
-    search: Optional[str] = Query(None, description="Search in question text"),
+    state: MarketState | None = Query(None, description="Filter by state"),
+    tags: str | None = Query(None, description="Comma-separated topic tags"),
+    search: str | None = Query(None, description="Search in question text"),
     sort_by: str = Query("created_at", description="Sort field"),
     order: str = Query("desc", description="Sort order (asc/desc)"),
     limit: int = Query(50, le=100),
     offset: int = Query(0),
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
 ):
     """
     List markets with filtering and pagination.
@@ -94,7 +93,7 @@ async def list_markets(
 @router.get("/{market_id}", response_model=MarketDetailResponse)
 async def get_market(
     market_id: UUID,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User | None = Depends(get_optional_user),
 ):
     """
     Get full market details by ID.

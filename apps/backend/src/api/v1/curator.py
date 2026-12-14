@@ -1,10 +1,8 @@
 """Curator console endpoints for market review and approval."""
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from tortoise.functions import Count
 
 from src.middleware.auth import get_current_curator
 from src.models.curation import CurationAction, CurationActionType, DraftStatus, MarketDraft
@@ -22,7 +20,7 @@ router = APIRouter()
 
 @router.get("/queue", response_model=list[DraftListResponse])
 async def get_curator_queue(
-    status: Optional[DraftStatus] = Query(DraftStatus.PENDING, description="Filter by status"),
+    status: DraftStatus | None = Query(DraftStatus.PENDING, description="Filter by status"),
     assigned_to_me: bool = Query(False, description="Show only drafts assigned to me"),
     limit: int = Query(50, le=100),
     offset: int = Query(0),
@@ -357,7 +355,7 @@ async def bulk_claim_drafts(
 @router.post("/bulk/approve", response_model=dict)
 async def bulk_approve_drafts(
     draft_ids: list[UUID],
-    curator_notes: Optional[str] = None,
+    curator_notes: str | None = None,
     current_curator: User = Depends(get_current_curator),
 ):
     """Approve multiple drafts for deployment."""
@@ -399,7 +397,7 @@ async def bulk_approve_drafts(
 @router.post("/bulk/reject", response_model=dict)
 async def bulk_reject_drafts(
     draft_ids: list[UUID],
-    reason: Optional[str] = None,
+    reason: str | None = None,
     current_curator: User = Depends(get_current_curator),
 ):
     """Reject multiple drafts."""
@@ -435,7 +433,7 @@ async def bulk_reject_drafts(
 @router.get("/{draft_id}/diff", response_model=dict)
 async def get_draft_diff(
     draft_id: UUID,
-    compare_to: Optional[UUID] = Query(None, description="Draft ID to compare with (defaults to parent)"),
+    compare_to: UUID | None = Query(None, description="Draft ID to compare with (defaults to parent)"),
     current_curator: User = Depends(get_current_curator),
 ):
     """Get diff between draft versions."""

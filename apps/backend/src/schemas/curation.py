@@ -1,6 +1,6 @@
 """Curation workflow Pydantic schemas for API validation."""
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -12,22 +12,22 @@ class DraftCreateRequest(BaseModel):
     """Schema for creating a new market draft."""
 
     draft_data: dict[str, Any] = Field(..., description="Full market specification as JSON")
-    ai_model_used: Optional[str] = None
-    ai_generation_metadata: Optional[dict[str, Any]] = None
-    conversation_history: Optional[list[dict[str, Any]]] = None
+    ai_model_used: str | None = None
+    ai_generation_metadata: dict[str, Any] | None = None
+    conversation_history: list[dict[str, Any]] | None = None
 
 
 class DraftUpdateRequest(BaseModel):
     """Schema for updating a draft (creator edits after changes requested)."""
 
     draft_data: dict[str, Any]
-    curator_response: Optional[str] = None  # Response to curator feedback
+    curator_response: str | None = None  # Response to curator feedback
 
 
 class DraftApproveRequest(BaseModel):
     """Schema for curator approval action."""
 
-    curator_notes: Optional[str] = None
+    curator_notes: str | None = None
     deploy_immediately: bool = False
 
 
@@ -48,37 +48,37 @@ class DraftResponse(BaseModel):
     creator_wallet: str
     draft_data: dict[str, Any]
     status: DraftStatus
-    assigned_curator_id: Optional[UUID]
-    assigned_curator_name: Optional[str]
+    assigned_curator_id: UUID | None
+    assigned_curator_name: str | None
 
     # AI metadata
-    ai_model_used: Optional[str]
-    ai_generation_metadata: Optional[dict[str, Any]]
+    ai_model_used: str | None
+    ai_generation_metadata: dict[str, Any] | None
 
     # Quality scores
-    quality_score: Optional[float]
-    safety_score: Optional[float]
-    clarity_score: Optional[float]
+    quality_score: float | None
+    safety_score: float | None
+    clarity_score: float | None
 
     # Validation
     validation_errors: list[dict[str, Any]]
     validation_warnings: list[dict[str, Any]]
 
     # Curator feedback
-    curator_notes: Optional[str]
-    requested_changes: Optional[dict[str, Any]]
+    curator_notes: str | None
+    requested_changes: dict[str, Any] | None
 
     # Version
     version: int
-    parent_draft_id: Optional[UUID]
+    parent_draft_id: UUID | None
 
     # Timestamps
     created_at: datetime
     updated_at: datetime
-    submitted_at: Optional[datetime]
-    reviewed_at: Optional[datetime]
-    approved_at: Optional[datetime]
-    deployed_at: Optional[datetime]
+    submitted_at: datetime | None
+    reviewed_at: datetime | None
+    approved_at: datetime | None
+    deployed_at: datetime | None
 
     class Config:
         from_attributes = True
@@ -91,11 +91,11 @@ class DraftListResponse(BaseModel):
     creator_wallet: str
     question_text: str  # Extracted from draft_data
     status: DraftStatus
-    assigned_curator_name: Optional[str]
-    quality_score: Optional[float]
+    assigned_curator_name: str | None
+    quality_score: float | None
     version: int
     created_at: datetime
-    submitted_at: Optional[datetime]
+    submitted_at: datetime | None
 
     class Config:
         from_attributes = True
@@ -106,9 +106,9 @@ class CurationActionCreate(BaseModel):
 
     draft_id: UUID
     action_type: CurationActionType
-    comment: Optional[str] = None
-    field_changes: Optional[dict[str, dict[str, Any]]] = None
-    metadata: Optional[dict[str, Any]] = None
+    comment: str | None = None
+    field_changes: dict[str, dict[str, Any]] | None = None
+    metadata: dict[str, Any] | None = None
 
 
 class CurationActionResponse(BaseModel):
@@ -119,9 +119,9 @@ class CurationActionResponse(BaseModel):
     actor_id: UUID
     actor_wallet: str
     action_type: CurationActionType
-    comment: Optional[str]
-    field_changes: Optional[dict[str, dict[str, Any]]]
-    metadata: Optional[dict[str, Any]]
+    comment: str | None
+    field_changes: dict[str, dict[str, Any]] | None
+    metadata: dict[str, Any] | None
     created_at: datetime
 
     class Config:

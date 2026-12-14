@@ -1,6 +1,5 @@
 """User-related Pydantic schemas for API validation."""
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -10,28 +9,28 @@ class UserCreate(BaseModel):
     """Schema for creating a new user account."""
 
     wallet_address: str = Field(..., min_length=32, max_length=44)
-    email: Optional[EmailStr] = None
-    password: Optional[str] = Field(None, min_length=8)
-    username: Optional[str] = Field(None, min_length=3, max_length=50)
-    display_name: Optional[str] = Field(None, max_length=100)
+    email: EmailStr | None = None
+    password: str | None = Field(None, min_length=8)
+    username: str | None = Field(None, min_length=3, max_length=50)
+    display_name: str | None = Field(None, max_length=100)
 
 
 class UserLogin(BaseModel):
     """Schema for user login (email/password or wallet)."""
 
-    email: Optional[EmailStr] = None
-    password: Optional[str] = None
-    wallet_address: Optional[str] = None
-    signature: Optional[str] = None  # For wallet-based auth
+    email: EmailStr | None = None
+    password: str | None = None
+    wallet_address: str | None = None
+    signature: str | None = None  # For wallet-based auth
 
 
 class UserUpdate(BaseModel):
     """Schema for updating user profile."""
 
-    username: Optional[str] = Field(None, min_length=3, max_length=50)
-    display_name: Optional[str] = Field(None, max_length=100)
-    avatar_url: Optional[str] = Field(None, max_length=500)
-    bio: Optional[str] = None
+    username: str | None = Field(None, min_length=3, max_length=50)
+    display_name: str | None = Field(None, max_length=100)
+    avatar_url: str | None = Field(None, max_length=500)
+    bio: str | None = None
 
 
 class UserProfile(BaseModel):
@@ -39,10 +38,10 @@ class UserProfile(BaseModel):
 
     id: UUID
     wallet_address: str
-    username: Optional[str]
-    display_name: Optional[str]
-    avatar_url: Optional[str]
-    bio: Optional[str]
+    username: str | None
+    display_name: str | None
+    avatar_url: str | None
+    bio: str | None
     total_markets_created: int
     total_volume_generated: float
     created_at: datetime
@@ -56,11 +55,11 @@ class UserResponse(BaseModel):
 
     id: UUID
     wallet_address: str
-    email: Optional[str]
-    username: Optional[str]
-    display_name: Optional[str]
-    avatar_url: Optional[str]
-    bio: Optional[str]
+    email: str | None
+    username: str | None
+    display_name: str | None
+    avatar_url: str | None
+    bio: str | None
     is_active: bool
     is_curator: bool
     is_admin: bool
@@ -68,7 +67,7 @@ class UserResponse(BaseModel):
     total_volume_generated: float
     created_at: datetime
     updated_at: datetime
-    last_login_at: Optional[datetime]
+    last_login_at: datetime | None
 
     class Config:
         from_attributes = True
