@@ -7,6 +7,34 @@ from src.config import get_settings
 settings = get_settings()
 
 
+def build_lm(
+    provider: str,
+    model: str,
+    temperature: float,
+    max_tokens: int,
+) -> "dspy.LM":
+    """Build a DSPy language model client.
+
+    DSPy 2.5 introduced a single LiteLLM-backed ``dspy.LM("<provider>/<model>")``
+    client, and later releases removed the old ``dspy.OpenAI`` / ``dspy.Claude``
+    classes, so agents built on them failed with ``AttributeError`` on a
+    fresh install.
+    """
+    if provider == "openai":
+        api_key = settings.openai_api_key
+    elif provider == "anthropic":
+        api_key = settings.anthropic_api_key
+    else:
+        raise ValueError(f"Unsupported provider: {provider}")
+
+    return dspy.LM(
+        f"{provider}/{model}",
+        api_key=api_key or None,
+        temperature=temperature,
+        max_tokens=max_tokens,
+    )
+
+
 class BaseAgent:
     """Base class for all Mentat AI agents."""
 
@@ -22,24 +50,13 @@ class BaseAgent:
 
     def _setup_lm(self):
         """Set up the language model based on provider."""
-        if settings.default_provider == "openai":
-            lm = dspy.OpenAI(
-                model=self.model,
-                api_key=settings.openai_api_key,
-                temperature=self.temperature,
-                max_tokens=settings.max_tokens,
-            )
-        elif settings.default_provider == "anthropic":
-            lm = dspy.Claude(
-                model=self.model,
-                api_key=settings.anthropic_api_key,
-                temperature=self.temperature,
-                max_tokens=settings.max_tokens,
-            )
-        else:
-            raise ValueError(f"Unsupported provider: {settings.default_provider}")
-
-        dspy.settings.configure(lm=lm)
+        lm = build_lm(
+            provider=settings.default_provider,
+            model=self.model,
+            temperature=self.temperature,
+            max_tokens=settings.max_tokens,
+        )
+        dspy.configure(lm=lm)
 
     def run(self, *args, **kwargs):
         """Run the agent. Override in subclasses."""

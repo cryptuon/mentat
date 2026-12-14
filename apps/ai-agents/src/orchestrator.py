@@ -263,7 +263,7 @@ if __name__ == "__main__":
 
         if result["validation"]:
             val = result["validation"]
-            print(f"\nValidation:")
+            print("\nValidation:")
             print(f"  Valid: {val['is_valid']}")
             print(f"  Quality: {val['quality_score']:.2f}")
             print(f"  Safety: {val['safety_score']:.2f}")

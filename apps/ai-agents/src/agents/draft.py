@@ -273,7 +273,7 @@ if __name__ == "__main__":
         print(f"\nTrigger Condition: {draft.trigger_condition}")
         print(f"\nFallback Logic: {draft.fallback_logic}")
         print(f"\nInvalidation: {draft.invalidation_clause}")
-        print(f"\nPrimary Sources:")
+        print("\nPrimary Sources:")
         for source in draft.primary_sources:
             print(f"  - {source}")
         print(f"\nRationale:\n{draft.ai_rationale}")

@@ -304,17 +304,17 @@ if __name__ == "__main__":
     print(f"Clarity Score: {validation.clarity_score:.2f}")
 
     if validation.errors:
-        print(f"\nErrors:")
+        print("\nErrors:")
         for error in validation.errors:
             print(f"  ❌ {error}")
 
     if validation.warnings:
-        print(f"\nWarnings:")
+        print("\nWarnings:")
         for warning in validation.warnings:
             print(f"  ⚠️  {warning}")
 
     if validation.suggestions:
-        print(f"\nSuggestions:")
+        print("\nSuggestions:")
         for suggestion in validation.suggestions:
             print(f"  💡 {suggestion}")
 
