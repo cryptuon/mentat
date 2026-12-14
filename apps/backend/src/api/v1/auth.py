@@ -17,6 +17,22 @@ router = APIRouter()
 settings = get_settings()
 
 
+def ensure_unverified_wallet_login_allowed(app_settings) -> None:
+    """Refuse wallet-address-only login unless explicitly allowed.
+
+    Without a signed challenge, anyone who knows a registered wallet address
+    could log in as that user (including curators and admins).
+    """
+    if not app_settings.wallet_login_without_signature_allowed:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail=(
+                "Wallet sign-in requires signature verification, which is not "
+                "implemented yet. Use email and password."
+            ),
+        )
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(user_data: UserCreate):
     """
@@ -94,14 +110,16 @@ async def login(credentials: UserLogin):
 
     # Wallet-based login
     elif credentials.wallet_address:
+        ensure_unverified_wallet_login_allowed(settings)
         user = await User.get_or_none(wallet_address=credentials.wallet_address)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Wallet not registered",
             )
-        # TODO: Verify wallet signature
-        # For now, we trust the wallet address (signature verification will be added)
+        # Signature verification is not implemented yet, so this branch only
+        # runs when ensure_unverified_wallet_login_allowed() permits it
+        # (development by default). See SECURITY.md and the tracking issue.
 
     else:
         raise HTTPException(

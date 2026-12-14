@@ -2,8 +2,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn
+from pydantic import Field, PostgresDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_DEV_SECRET_KEY = "dev-secret-key-change-in-production-use-openssl-rand-hex-32"
 
 
 class Settings(BaseSettings):
@@ -38,11 +40,14 @@ class Settings(BaseSettings):
     redis_max_connections: int = 10
 
     # Security
-    secret_key: str = Field(
-        default="dev-secret-key-change-in-production-use-openssl-rand-hex-32"
-    )
+    secret_key: str = Field(default=DEFAULT_DEV_SECRET_KEY)
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
+
+    # Wallet-only login currently trusts the submitted wallet address because
+    # signature verification is not implemented yet. Leave unset to allow it
+    # only when ENVIRONMENT=development; never enable it on a shared deployment.
+    allow_unverified_wallet_login: bool | None = None
 
     # CORS
     cors_origins: list[str] = Field(
@@ -67,6 +72,27 @@ class Settings(BaseSettings):
 
     # Rate Limiting
     rate_limit_per_minute: int = 60
+
+    @property
+    def wallet_login_without_signature_allowed(self) -> bool:
+        """Whether wallet-address-only login (no signature check) is permitted."""
+        if self.allow_unverified_wallet_login is not None:
+            return self.allow_unverified_wallet_login
+        return self.environment == "development"
+
+    @model_validator(mode="after")
+    def _reject_insecure_non_dev_settings(self) -> "Settings":
+        if self.environment != "development":
+            if self.secret_key == DEFAULT_DEV_SECRET_KEY or len(self.secret_key) < 32:
+                raise ValueError(
+                    "SECRET_KEY must be set to a random value of at least 32 characters "
+                    "outside development (e.g. `openssl rand -hex 32`)."
+                )
+            if self.allow_unverified_wallet_login:
+                raise ValueError(
+                    "ALLOW_UNVERIFIED_WALLET_LOGIN cannot be enabled outside development."
+                )
+        return self
 
 
 @lru_cache
