@@ -208,3 +208,9 @@ working-docs
 *-keypair.json
 keypairs/
 
+
+# The market-settlement program keypair was committed in the past; it is
+# public and must be treated as compromised (see SECURITY.md).
+apps/solana-programs/*.json
+!apps/solana-programs/package.json
+!apps/solana-programs/tsconfig.json
