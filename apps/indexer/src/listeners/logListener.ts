@@ -17,8 +17,6 @@ export class LogListener {
   private connection: Connection;
   private subscriptionIds: Map<string, number> = new Map();
   private isRunning = false;
-  private reconnectAttempts = 0;
-  private maxReconnectAttempts = 10;
 
   constructor(
     private eventParser: SolanaEventParser,
@@ -70,9 +68,9 @@ export class LogListener {
     programId: PublicKey,
     name: string
   ): Promise<void> {
-    const filter: LogsFilter = {
-      mentions: [programId.toBase58()],
-    };
+    // web3.js v1 accepts a program PublicKey here and subscribes with a
+    // `mentions` filter for it; an object literal is not a valid LogsFilter.
+    const filter: LogsFilter = programId;
 
     try {
       const subscriptionId = this.connection.onLogs(
@@ -202,39 +200,6 @@ export class LogListener {
     return this.isRunning && this.subscriptionIds.size > 0;
   }
 
-  /**
-   * Handle connection errors and reconnect
-   */
-  private async handleConnectionError(error: Error): Promise<void> {
-    logger.error('Connection error', { error: error.message });
-
-    if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      this.reconnectAttempts++;
-      const delay = config.retry.connectionRetryDelayMs * this.reconnectAttempts;
-
-      logger.info('Attempting to reconnect', {
-        attempt: this.reconnectAttempts,
-        delayMs: delay,
-      });
-
-      await this.sleep(delay);
-      await this.stop();
-      await this.start();
-    } else {
-      logger.error('Max reconnection attempts reached, stopping listener');
-      await this.stop();
-      throw new Error('Failed to maintain connection to Solana RPC');
-    }
-  }
-
-  private sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-
-  /**
-   * Reset reconnection counter on successful operation
-   */
-  resetReconnectAttempts(): void {
-    this.reconnectAttempts = 0;
-  }
+  // Reconnect-with-backoff and slot backfill were never wired up; see the
+  // indexer issue in the tracker before re-adding them.
 }

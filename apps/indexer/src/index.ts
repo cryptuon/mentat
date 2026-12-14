@@ -5,10 +5,9 @@ import { db } from './database';
 import { SolanaEventParser } from './parsers/eventParser';
 import { LogListener } from './listeners/logListener';
 
-// Placeholder IDLs - these should be loaded from actual IDL files
-// TODO: Load from apps/solana-programs/target/idl/*.json
-const MARKET_FACTORY_IDL = null;
-const MARKET_SETTLEMENT_IDL = null;
+// Event indexing is disabled until the program IDLs are loaded and passed to
+// eventParser.initialize() below (IDLs are produced by `anchor build`; copies
+// live in apps/web/src/idl/). Tracked in the issue tracker.
 
 class IndexerService {
   private logListener: LogListener | null = null;

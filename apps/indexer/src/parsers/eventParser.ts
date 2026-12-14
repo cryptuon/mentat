@@ -1,15 +1,7 @@
 import { BorshCoder, Event, EventParser } from '@coral-xyz/anchor';
 import { PublicKey } from '@solana/web3.js';
 import { createChildLogger } from '../logger';
-import {
-  EventType,
-  ParsedEvent,
-  MarketCreatedEvent,
-  LiquidityAddedEvent,
-  TradeExecutedEvent,
-  ProofSubmittedEvent,
-  DisputeOpenedEvent,
-} from '../types/events';
+import { EventType, ParsedEvent } from '../types/events';
 
 const logger = createChildLogger('eventParser');
 
@@ -72,7 +64,8 @@ export class SolanaEventParser {
       }
 
       // Parse events from logs
-      const events = parser.parseLogs(logs);
+      // EventParser.parseLogs returns a generator, not an array.
+      const events = Array.from(parser.parseLogs(logs));
       if (events.length === 0) {
         return null;
       }
@@ -163,7 +156,7 @@ export class SolanaEventParser {
   /**
    * Transform raw event data to typed structures
    */
-  private transformEventData(eventType: EventType, data: any): any {
+  private transformEventData(_eventType: EventType, data: any): any {
     // Convert BN (BigNumber) and PublicKey objects to appropriate types
     const transform = (obj: any): any => {
       if (obj === null || obj === undefined) return obj;

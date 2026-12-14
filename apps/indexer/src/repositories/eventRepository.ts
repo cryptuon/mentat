@@ -1,5 +1,5 @@
 import { PoolClient } from 'pg';
-import { Database, db } from '../database';
+import { Database, db as defaultDb } from '../database';
 import { createChildLogger } from '../logger';
 import {
   ParsedEvent,
@@ -22,7 +22,9 @@ import {
 const logger = createChildLogger('eventRepository');
 
 export class EventRepository {
-  constructor(private db: Database = db) {}
+  // The default used to be `db`, which referred to the parameter itself (TDZ),
+  // so `new EventRepository()` threw a ReferenceError.
+  constructor(private db: Database = defaultDb) {}
 
   /**
    * Save parsed event to database
