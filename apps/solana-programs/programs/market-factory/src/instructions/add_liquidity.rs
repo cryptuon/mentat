@@ -1,6 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{transfer, Transfer};
 
+use super::execute_trade::trading_open;
 use crate::constants::*;
 use crate::errors::MarketError;
 use crate::events::*;
@@ -37,6 +38,13 @@ pub struct AddLiquidity<'info> {
 
 pub fn handler(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
     require!(amount >= MIN_LIQUIDITY, MarketError::InsufficientLiquidity);
+    require!(
+        trading_open(
+            Clock::get()?.unix_timestamp,
+            ctx.accounts.market.resolution_deadline
+        ),
+        MarketError::ResolutionDeadlinePassed
+    );
 
     let pool = &mut ctx.accounts.liquidity_pool;
     let lp_position = &mut ctx.accounts.lp_position;
