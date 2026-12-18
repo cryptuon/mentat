@@ -1,9 +1,14 @@
 """Scout agent for researching zkTLS-verifiable data sources."""
+import json
+import re
+
 import dspy
 from loguru import logger
+from pydantic import ValidationError
 
 from src.agents.base import BaseAgent
 from src.config import get_settings
+from src.parsing import parse_score
 from src.types import DataSource, MarketTopic
 
 settings = get_settings()
@@ -91,47 +96,73 @@ class ScoutAgent(BaseAgent):
         """
         Parse LLM output into structured DataSource objects.
 
-        The LLM returns sources as a JSON-like string. We need to parse it safely.
+        The LLM returns sources as a JSON-like string. Each item is read on its
+        own: a malformed item is logged and skipped, and the others are kept.
+        URLs are pulled out of the raw text only when the output is not JSON.
         """
-        import json
-
-        sources = []
+        if not isinstance(sources_json, str):
+            logger.warning(f"Sources output is not text: {type(sources_json).__name__}")
+            return []
 
         try:
-            # Try to parse as JSON
             parsed = json.loads(sources_json)
-            if not isinstance(parsed, list):
-                parsed = [parsed]
+        except json.JSONDecodeError as e:
+            logger.warning(f"Failed to parse sources JSON, extracting URLs instead: {e}")
+            return self._extract_urls(sources_json, reasoning)
 
-            for item in parsed:
-                if isinstance(item, dict) and "url" in item:
-                    sources.append(
-                        DataSource(
-                            url=item.get("url", ""),
-                            source_type=item.get("type", "api"),
-                            reliability_score=float(item.get("reliability", 0.8)),
-                            verification_method=item.get("verification_method"),
-                            notes=item.get("notes"),
-                        )
-                    )
-        except (json.JSONDecodeError, ValueError) as e:
-            logger.warning(f"Failed to parse sources JSON: {e}")
+        if not isinstance(parsed, list):
+            parsed = [parsed]
 
-            # Fallback: extract URLs from text
-            import re
-
-            urls = re.findall(r"https?://[^\s<>\"]+", sources_json)
-            for url in urls:
-                sources.append(
-                    DataSource(
-                        url=url,
-                        source_type="api",
-                        reliability_score=0.7,
-                        notes=f"Extracted from reasoning: {reasoning[:100]}",
-                    )
-                )
+        sources = []
+        for index, item in enumerate(parsed):
+            source = self._parse_source_item(item)
+            if source is None:
+                logger.warning(f"Skipping malformed source item {index}: {str(item)[:200]}")
+                continue
+            sources.append(source)
 
         return sources
+
+    def _parse_source_item(self, item: object) -> DataSource | None:
+        """Build one DataSource from a parsed JSON item, or None if it is malformed."""
+        if not isinstance(item, dict):
+            return None
+
+        url = item.get("url")
+        if not isinstance(url, str) or not url.strip():
+            return None
+
+        reliability = item.get("reliability")
+        if reliability is None:
+            reliability_score = 0.8
+        else:
+            reliability_score = parse_score(reliability)
+            if reliability_score is None:
+                return None
+
+        try:
+            return DataSource(
+                url=url.strip(),
+                source_type=item.get("type") or "api",
+                reliability_score=reliability_score,
+                verification_method=item.get("verification_method"),
+                notes=item.get("notes"),
+            )
+        except ValidationError:
+            return None
+
+    def _extract_urls(self, text: str, reasoning: str) -> list[DataSource]:
+        """Fallback for output that is not JSON: keep each URL found in the text once."""
+        urls = dict.fromkeys(re.findall(r"https?://[^\s<>\"]+", text))
+        return [
+            DataSource(
+                url=url,
+                source_type="api",
+                reliability_score=0.7,
+                notes=f"Extracted from reasoning: {(reasoning or '')[:100]}",
+            )
+            for url in urls
+        ]
 
 
 # Example usage and testing
