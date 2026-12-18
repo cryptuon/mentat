@@ -8,6 +8,7 @@ from tortoise.models import Model
 class DraftStatus(str, Enum):
     """Market draft curation status."""
 
+    DRAFT = "draft"  # Created, not yet submitted; creator can edit, not in the curator queue
     PENDING = "pending"  # Awaiting curator review
     IN_REVIEW = "in_review"  # Curator is actively reviewing
     CHANGES_REQUESTED = "changes_requested"  # Needs creator edits

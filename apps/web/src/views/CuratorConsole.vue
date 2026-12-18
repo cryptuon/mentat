@@ -657,6 +657,7 @@ async function bulkReject() {
 
 function formatStatus(status: string): string {
   const statusMap: Record<string, string> = {
+    'draft': 'Not submitted',
     'pending': 'Needs review',
     'in_review': 'In review',
     'changes_requested': 'Changes requested',
