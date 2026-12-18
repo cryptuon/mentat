@@ -1,4 +1,5 @@
 """Market endpoints for discovery, detail, and management."""
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -12,15 +13,21 @@ from src.schemas.market import MarketDetailResponse, MarketListResponse
 router = APIRouter()
 
 
+# Columns the public listing may be ordered by.
+MarketSortField = Literal[
+    "created_at", "resolution_deadline", "total_volume", "total_liquidity", "unique_traders"
+]
+
+
 @router.get("/", response_model=list[MarketListResponse])
 async def list_markets(
     state: MarketState | None = Query(None, description="Filter by state"),
     tags: str | None = Query(None, description="Comma-separated topic tags"),
     search: str | None = Query(None, description="Search in question text"),
-    sort_by: str = Query("created_at", description="Sort field"),
-    order: str = Query("desc", description="Sort order (asc/desc)"),
-    limit: int = Query(50, le=100),
-    offset: int = Query(0),
+    sort_by: MarketSortField = Query("created_at", description="Sort field"),
+    order: Literal["asc", "desc"] = Query("desc", description="Sort order"),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: User | None = Depends(get_optional_user),
 ):
     """
@@ -181,8 +188,8 @@ async def get_market(
 @router.get("/user/{wallet_address}", response_model=list[MarketListResponse])
 async def get_user_markets(
     wallet_address: str,
-    limit: int = Query(50, le=100),
-    offset: int = Query(0),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
 ):
     """Get all markets created by a specific user."""
     user = await User.get_or_none(wallet_address=wallet_address)
