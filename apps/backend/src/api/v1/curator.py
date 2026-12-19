@@ -22,8 +22,8 @@ router = APIRouter()
 async def get_curator_queue(
     status: DraftStatus | None = Query(DraftStatus.PENDING, description="Filter by status"),
     assigned_to_me: bool = Query(False, description="Show only drafts assigned to me"),
-    limit: int = Query(50, le=100),
-    offset: int = Query(0),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_curator: User = Depends(get_current_curator),
 ):
     """Get curator review queue."""

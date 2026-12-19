@@ -45,8 +45,8 @@ async def create_draft(
 @router.get("/", response_model=list[DraftListResponse])
 async def list_my_drafts(
     status: DraftStatus | None = Query(None, description="Filter by status"),
-    limit: int = Query(50, le=100),
-    offset: int = Query(0),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
 ):
     """List current user's drafts."""
