@@ -4,6 +4,7 @@ from loguru import logger
 
 from src.agents.base import BaseAgent
 from src.config import get_settings
+from src.parsing import parse_bool, parse_score, parse_str_list
 from src.types import MarketDraftData, ValidationResult
 
 settings = get_settings()
@@ -100,7 +101,10 @@ class ValidatorAgent(BaseAgent):
         return validation
 
     def _check_quality(self, draft: MarketDraftData) -> dict:
-        """Check question quality and clarity."""
+        """Check question quality and clarity.
+
+        Returns the model's raw answers. They are read in `_aggregate_results`.
+        """
         criteria_str = (
             f"Trigger: {draft.trigger_condition}\n"
             f"Fallback: {draft.fallback_logic}\n"
@@ -111,32 +115,19 @@ class ValidatorAgent(BaseAgent):
             question=draft.question_text, criteria=criteria_str
         )
 
-        import json
-
-        try:
-            issues = json.loads(result.issues) if result.issues else []
-            suggestions = json.loads(result.suggestions) if result.suggestions else []
-        except json.JSONDecodeError:
-            issues = [result.issues] if result.issues else []
-            suggestions = [result.suggestions] if result.suggestions else []
-
-        try:
-            quality_score = float(result.quality_score)
-            clarity_score = float(result.clarity_score)
-        except (ValueError, TypeError):
-            quality_score = 0.5
-            clarity_score = 0.5
-
         return {
-            "quality_score": quality_score,
-            "clarity_score": clarity_score,
-            "issues": issues,
-            "suggestions": suggestions,
+            "quality_score": result.quality_score,
+            "clarity_score": result.clarity_score,
+            "issues": result.issues,
+            "suggestions": result.suggestions,
             "reasoning": result.reasoning,
         }
 
     def _check_safety(self, draft: MarketDraftData) -> dict:
-        """Check for safety and moderation concerns."""
+        """Check for safety and moderation concerns.
+
+        Returns the model's raw answers. They are read in `_aggregate_results`.
+        """
         context = f"{draft.summary}\n\nRationale: {draft.ai_rationale}"
 
         result = self.safety_checker(
@@ -145,29 +136,18 @@ class ValidatorAgent(BaseAgent):
             context=context,
         )
 
-        import json
-
-        try:
-            concerns = json.loads(result.concerns) if result.concerns else []
-        except json.JSONDecodeError:
-            concerns = [result.concerns] if result.concerns else []
-
-        try:
-            safety_score = float(result.safety_score)
-        except (ValueError, TypeError):
-            safety_score = 0.5
-
-        is_appropriate = result.is_appropriate.lower() == "true"
-
         return {
-            "safety_score": safety_score,
-            "concerns": concerns,
-            "is_appropriate": is_appropriate,
+            "safety_score": result.safety_score,
+            "concerns": result.concerns,
+            "is_appropriate": result.is_appropriate,
             "reasoning": result.reasoning,
         }
 
     def _check_compliance(self, draft: MarketDraftData) -> dict:
-        """Check compliance with market standards."""
+        """Check compliance with market standards.
+
+        Returns the model's raw answers. They are read in `_aggregate_results`.
+        """
         resolution_str = (
             f"Question: {draft.question_text}\n"
             f"Trigger: {draft.trigger_condition}\n"
@@ -185,80 +165,116 @@ class ValidatorAgent(BaseAgent):
             sources=sources_str,
         )
 
-        import json
-
-        try:
-            errors = json.loads(result.errors) if result.errors else []
-            warnings = json.loads(result.warnings) if result.warnings else []
-        except json.JSONDecodeError:
-            errors = []
-            warnings = []
-
-        compliant = result.compliant.lower() == "true"
-
         return {
-            "compliant": compliant,
-            "errors": errors,
-            "warnings": warnings,
+            "compliant": result.compliant,
+            "errors": result.errors,
+            "warnings": result.warnings,
             "reasoning": result.reasoning,
         }
 
     def _aggregate_results(
         self, quality: dict, safety: dict, compliance: dict
     ) -> ValidationResult:
-        """Aggregate all check results into final validation."""
-        # Collect all errors and warnings
-        errors = []
-        warnings = []
-        suggestions = quality["suggestions"]
+        """Aggregate all check results into final validation.
+
+        The check dicts hold the model's answers as text. Scores, yes/no answers
+        and lists are read with the helpers in `src.parsing`. An answer that cannot
+        be read fails its check with an explicit error instead of a default value.
+        """
+        errors: list[str] = []
+        warnings: list[str] = []
+
+        quality_score = parse_score(quality.get("quality_score"))
+        clarity_score = parse_score(quality.get("clarity_score"))
+        safety_score = parse_score(safety.get("safety_score"))
+        is_appropriate = parse_bool(safety.get("is_appropriate"))
+        compliant = parse_bool(compliance.get("compliant"))
+
+        readings = [
+            ("Quality check", "quality_score", quality, quality_score),
+            ("Quality check", "clarity_score", quality, clarity_score),
+            ("Safety check", "safety_score", safety, safety_score),
+            ("Safety check", "is_appropriate", safety, is_appropriate),
+            ("Compliance check", "compliant", compliance, compliant),
+        ]
+        for check, field, answers, value in readings:
+            if value is None:
+                errors.append(_unreadable(check, field, answers.get(field)))
+
+        suggestions = parse_str_list(quality.get("suggestions"))
 
         # Add quality issues
-        errors.extend(quality["issues"])
+        errors.extend(parse_str_list(quality.get("issues")))
 
-        # Add safety concerns as errors if not appropriate
-        if not safety["is_appropriate"]:
-            errors.extend(safety["concerns"])
-        elif safety["concerns"]:
-            warnings.extend(safety["concerns"])
+        # Safety concerns are errors unless the market was judged appropriate
+        concerns = parse_str_list(safety.get("concerns"))
+        if is_appropriate is True:
+            warnings.extend(concerns)
+        else:
+            errors.extend(concerns)
 
         # Add compliance errors and warnings
-        errors.extend(compliance["errors"])
-        warnings.extend(compliance["warnings"])
+        errors.extend(parse_str_list(compliance.get("errors")))
+        warnings.extend(parse_str_list(compliance.get("warnings")))
 
         # Check minimum scores
-        quality_pass = quality["quality_score"] >= settings.validator_min_quality_score
-        safety_pass = safety["safety_score"] >= settings.validator_min_safety_score
-        compliance_pass = compliance["compliant"]
+        quality_pass = (
+            quality_score is not None
+            and clarity_score is not None
+            and quality_score >= settings.validator_min_quality_score
+        )
+        safety_pass = (
+            safety_score is not None
+            and safety_score >= settings.validator_min_safety_score
+            and is_appropriate is True
+        )
+        compliance_pass = compliant is True
 
         is_valid = quality_pass and safety_pass and compliance_pass and len(errors) == 0
 
         # Generate detailed feedback
         feedback_parts = []
-        if not quality_pass:
+        if quality_score is None or clarity_score is None:
+            feedback_parts.append("Quality check answer could not be read")
+        elif not quality_pass:
             feedback_parts.append(
-                f"Quality score ({quality['quality_score']:.2f}) below threshold "
+                f"Quality score ({quality_score:.2f}) below threshold "
                 f"({settings.validator_min_quality_score})"
             )
-        if not safety_pass:
+        if safety_score is None or is_appropriate is None:
+            feedback_parts.append("Safety check answer could not be read")
+        elif safety_score < settings.validator_min_safety_score:
             feedback_parts.append(
-                f"Safety score ({safety['safety_score']:.2f}) below threshold "
+                f"Safety score ({safety_score:.2f}) below threshold "
                 f"({settings.validator_min_safety_score})"
             )
-        if not compliance_pass:
+        elif not is_appropriate:
+            feedback_parts.append("Market was judged not appropriate")
+        if compliant is None:
+            feedback_parts.append("Compliance check answer could not be read")
+        elif not compliant:
             feedback_parts.append("Market does not comply with standards")
 
         feedback = "\n".join(feedback_parts) if feedback_parts else "Draft meets all validation criteria"
 
         return ValidationResult(
             is_valid=is_valid,
-            quality_score=quality["quality_score"],
-            safety_score=safety["safety_score"],
-            clarity_score=quality["clarity_score"],
+            quality_score=quality_score if quality_score is not None else 0.0,
+            safety_score=safety_score if safety_score is not None else 0.0,
+            clarity_score=clarity_score if clarity_score is not None else 0.0,
             errors=errors,
             warnings=warnings,
             suggestions=suggestions,
             feedback=feedback,
         )
+
+
+def _unreadable(check: str, field: str, raw: object) -> str:
+    """Error message for a model answer that could not be read."""
+    text = str(raw).strip() if raw is not None else ""
+    if len(text) > 80:
+        text = text[:77] + "..."
+    return f"{check}: could not read {field} from the model's answer ({text!r})"
 
 
 # Example usage and testing
