@@ -67,6 +67,13 @@ pub fn handler(
         max_slippage_bps <= MAX_SLIPPAGE_BPS,
         MarketError::SlippageExceeded
     );
+    require!(
+        trading_open(
+            Clock::get()?.unix_timestamp,
+            ctx.accounts.market.resolution_deadline
+        ),
+        MarketError::ResolutionDeadlinePassed
+    );
 
     let market = &mut ctx.accounts.market;
     let pool = &mut ctx.accounts.liquidity_pool;
@@ -244,6 +251,14 @@ pub fn handler(
     Ok(())
 }
 
+/// Trading and new liquidity are allowed only strictly before the market's
+/// resolution deadline. At the deadline the outcome may already be public, and
+/// `update_market_state` lets the market move to resolution from that moment
+/// (`now >= resolution_deadline`), so the two checks meet at the same instant.
+pub(crate) fn trading_open(now: i64, resolution_deadline: i64) -> bool {
+    now < resolution_deadline
+}
+
 /// Calculate shares received when buying
 fn calculate_shares_for_buy(
     pool: &LiquidityPoolAccount,
@@ -357,5 +372,22 @@ mod tests {
     #[test]
     fn cost_basis_rejects_empty_position() {
         assert!(cost_basis_for_sale(1_000, 1, 0).is_err());
+    }
+
+    #[test]
+    fn trading_open_before_deadline() {
+        assert!(trading_open(1_000, 1_001));
+        assert!(trading_open(0, 3_600));
+    }
+
+    #[test]
+    fn trading_closed_at_deadline() {
+        assert!(!trading_open(1_000, 1_000));
+    }
+
+    #[test]
+    fn trading_closed_after_deadline() {
+        assert!(!trading_open(1_001, 1_000));
+        assert!(!trading_open(i64::MAX, 1_000));
     }
 }

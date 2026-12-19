@@ -183,7 +183,7 @@ lamports_received = (shares * reserve) / (reserve + shares)
 ```
 
 **Process:**
-1. Validates market is active
+1. Validates market is active and the resolution deadline has not been reached (fails with `ResolutionDeadlinePassed` at or after `resolution_deadline`)
 2. Calculates trading fee: `fee = amount * trading_fee_bps / 10000`
 3. For BUY:
    - Calculates shares using AMM formula
@@ -230,7 +230,7 @@ if pool.lp_token_supply == 0 {
 ```
 
 **Process:**
-1. Validates minimum liquidity requirement
+1. Validates minimum liquidity requirement, and that the resolution deadline has not been reached (fails with `ResolutionDeadlinePassed` at or after `resolution_deadline`)
 2. Calculates LP tokens to mint (proportional to pool share)
 3. Initializes LP position if first time
 4. Updates LP position (add tokens)

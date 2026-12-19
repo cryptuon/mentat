@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
+from src.api.v1.drafts import mark_submitted
 from src.middleware.auth import get_current_user
 from src.models.curation import DraftStatus, MarketDraft
 from src.models.user import User
@@ -88,7 +89,7 @@ async def generate_draft(
                 draft_data=result["draft"],
                 ai_model_used=result.get("ai_model_used", "gpt-4-turbo-preview"),
                 ai_generation_metadata=result.get("ai_generation_metadata", {}),
-                status=DraftStatus.PENDING,
+                status=DraftStatus.DRAFT,
                 quality_score=result["validation"]["quality_score"] if result["validation"] else None,
                 safety_score=result["validation"]["safety_score"] if result["validation"] else None,
                 clarity_score=result["validation"]["clarity_score"] if result["validation"] else None,
@@ -97,7 +98,10 @@ async def generate_draft(
             )
 
             result["draft_id"] = str(draft.id)
-            result["submitted"] = True
+            # The draft reaches the curator queue only when the creator submits it.
+            result["submitted"] = (
+                await mark_submitted(draft, current_user) if request.auto_submit else False
+            )
 
         await orchestrator.close()
 
