@@ -135,7 +135,7 @@ export interface MarketDetail {
 }
 
 // Draft types
-export type DraftStatus = 'pending' | 'in_review' | 'changes_requested' | 'approved' | 'rejected' | 'deployed';
+export type DraftStatus = 'draft' | 'pending' | 'in_review' | 'changes_requested' | 'approved' | 'rejected' | 'deployed';
 
 export interface DraftListItem {
   id: string;

@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.middleware.auth import get_current_user
-from src.models.curation import DraftStatus, MarketDraft
+from src.models.curation import CurationAction, CurationActionType, DraftStatus, MarketDraft
 from src.models.user import User
 from src.schemas.curation import (
     DraftCreateRequest,
@@ -33,7 +33,7 @@ async def create_draft(
         ai_model_used=draft_data.ai_model_used,
         ai_generation_metadata=draft_data.ai_generation_metadata,
         conversation_history=draft_data.conversation_history,
-        status=DraftStatus.PENDING,
+        status=DraftStatus.DRAFT,  # Curators see it only after submit_draft
     )
 
     # TODO: Trigger validation agent asynchronously
@@ -119,8 +119,10 @@ async def update_draft(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Update draft (creator edits after changes requested).
-    Creates a new version.
+    Update draft.
+
+    A draft that has not been submitted yet is edited in place. After a curator
+    requested changes, the edit creates a new version that goes back to review.
     """
     draft = await MarketDraft.get_or_none(id=draft_id).prefetch_related("creator")
 
@@ -137,11 +139,17 @@ async def update_draft(
             detail="Only the creator can update this draft",
         )
 
-    # Can only update if changes were requested
+    if draft.status == DraftStatus.DRAFT:
+        # Not submitted yet: nobody has reviewed it, so no new version is needed.
+        draft.draft_data = update_data.draft_data
+        await draft.save()
+        return await build_draft_response(draft)
+
+    # Otherwise only after a curator requested changes
     if draft.status != DraftStatus.CHANGES_REQUESTED:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Draft is not in changes_requested state",
+            detail="Draft can only be edited before submission or after changes were requested",
         )
 
     # Create new version
@@ -181,20 +189,35 @@ async def submit_draft(
             detail="Only the creator can submit this draft",
         )
 
-    if draft.status != DraftStatus.PENDING:
+    if not await mark_submitted(draft, current_user):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Draft is not in pending state",
+            detail="Draft has already been submitted",
         )
-
-    # Update status
-    draft.status = DraftStatus.PENDING
-    draft.submitted_at = datetime.utcnow()
-    await draft.save()
 
     # TODO: Notify curators (websocket/notification system)
 
     return await build_draft_response(draft)
+
+
+async def mark_submitted(draft: MarketDraft, actor: User) -> bool:
+    """
+    Move a draft from DRAFT to PENDING (the curator queue) and record a SUBMIT action.
+
+    The status check and the update are one conditional UPDATE, so two concurrent
+    submissions cannot both succeed. Returns False if the draft was not in DRAFT.
+    """
+    submitted_at = datetime.utcnow()
+    updated = await MarketDraft.filter(id=draft.id, status=DraftStatus.DRAFT).update(
+        status=DraftStatus.PENDING, submitted_at=submitted_at
+    )
+    if not updated:
+        return False
+
+    draft.status = DraftStatus.PENDING
+    draft.submitted_at = submitted_at
+    await CurationAction.create(draft=draft, actor=actor, action_type=CurationActionType.SUBMIT)
+    return True
 
 
 async def build_draft_response(draft: MarketDraft) -> DraftResponse:
