@@ -49,7 +49,7 @@ pub struct LiquidityPoolAccount {
     pub reserves: Vec<u64>,          // Reserves per outcome
     pub lp_token_supply: u64,        // Total LP tokens issued
     pub fee_vault: Pubkey,           // Fee vault reference
-    pub invariant: u128,             // AMM invariant (k = product of reserves)
+    pub invariant: u128,             // Not used, always 0 (kept for the account layout)
     pub total_fees_collected: u64,  // Cumulative fees
     pub bump: u8,                    // PDA bump seed
 }
@@ -147,7 +147,7 @@ Creates a new prediction market with initial liquidity.
 1. Validates all input parameters
 2. Creates Market, LiquidityPool, and FeeVault PDAs
 3. Distributes initial liquidity equally across outcomes
-4. Calculates AMM invariant: k = ∏(reserves)
+4. Leaves `invariant` at 0 (the product of the reserves overflows u128 for 5+ outcomes)
 5. Transfers liquidity from creator to pool
 6. Sets market state to Active
 7. Emits `MarketCreated` event

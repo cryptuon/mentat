@@ -106,17 +106,13 @@ pub fn handler(
     pool.market = market.key();
 
     // Initialize reserves with equal distribution
-    let reserve_per_outcome = initial_liquidity / (outcomes.len() as u64);
-    pool.reserves = vec![reserve_per_outcome; outcomes.len()];
+    pool.reserves = initial_reserves(initial_liquidity, outcomes.len());
 
-    // Calculate initial invariant (k = product of all reserves)
-    let mut invariant: u128 = 1;
-    for &reserve in pool.reserves.iter() {
-        invariant = invariant
-            .checked_mul(reserve as u128)
-            .ok_or(MarketError::MathOverflow)?;
-    }
-    pool.invariant = invariant;
+    // The product of the reserves does not fit in a u128 for markets with
+    // five or more outcomes, and no instruction reads or updates it, so the
+    // field is left at zero. It stays in the account so the layout
+    // (`LiquidityPoolAccount::LEN`) and the IDL do not change.
+    pool.invariant = 0;
 
     pool.lp_token_supply = initial_liquidity;
     pool.fee_vault = ctx.accounts.fee_vault.key();
@@ -162,4 +158,52 @@ pub fn handler(
     msg!("Initial liquidity: {} lamports", initial_liquidity);
 
     Ok(())
+}
+
+/// Splits the initial liquidity evenly across the outcomes, rounding down.
+/// Any remainder (fewer than `num_outcomes` lamports) stays in the pool
+/// account without being assigned to an outcome.
+pub(crate) fn initial_reserves(initial_liquidity: u64, num_outcomes: usize) -> Vec<u64> {
+    let reserve_per_outcome = initial_liquidity / (num_outcomes as u64);
+    vec![reserve_per_outcome; num_outcomes]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
+
+    #[test]
+    fn initial_reserves_two_outcomes_split_evenly() {
+        assert_eq!(initial_reserves(MIN_LIQUIDITY, 2), vec![500_000; 2]);
+    }
+
+    #[test]
+    fn initial_reserves_five_outcomes_with_ten_sol() {
+        // Overflowed the old u128 product (about 0.25 SOL was the limit).
+        let reserves = initial_reserves(10 * LAMPORTS_PER_SOL, 5);
+        assert_eq!(reserves, vec![2 * LAMPORTS_PER_SOL; 5]);
+    }
+
+    #[test]
+    fn initial_reserves_ten_outcomes_with_min_liquidity() {
+        // Overflowed the old u128 product even at MIN_LIQUIDITY.
+        let reserves = initial_reserves(MIN_LIQUIDITY, MAX_OUTCOMES as usize);
+        assert_eq!(reserves, vec![100_000; 10]);
+    }
+
+    #[test]
+    fn initial_reserves_rounds_down_and_never_exceeds_liquidity() {
+        let reserves = initial_reserves(1_000_003, 5);
+        assert_eq!(reserves, vec![200_000; 5]);
+        assert!(reserves.iter().sum::<u64>() <= 1_000_003);
+    }
+
+    #[test]
+    fn initial_reserves_handles_max_liquidity() {
+        let reserves = initial_reserves(u64::MAX, MAX_OUTCOMES as usize);
+        assert_eq!(reserves.len(), 10);
+        assert!(reserves.iter().all(|&r| r == u64::MAX / 10));
+    }
 }
