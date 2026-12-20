@@ -108,7 +108,8 @@ pub struct LiquidityPoolAccount {
     /// Fee vault for collecting fees
     pub fee_vault: Pubkey,
 
-    /// Constant product invariant (k = reserve[0] * reserve[1] * ... * reserve[n])
+    /// Not used: always 0. The product of the reserves overflows u128 for
+    /// five or more outcomes, and no instruction reads it.
     pub invariant: u128,
 
     /// Total fees collected
