@@ -1,5 +1,8 @@
 # Mentat Protocol
 
+[![CI](https://github.com/cryptuon/mentat/actions/workflows/ci.yml/badge.svg)](https://github.com/cryptuon/mentat/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/cryptuon/mentat)](LICENSE)
+
 **[🌐 Site](https://mentat.cryptuon.com/) · [📚 Docs](https://docs.cryptuon.com/mentat/) · [🔬 Cryptuon Research](https://github.com/cryptuon)**
 
 > **Prototype, not audited.** Mentat is under active development. APIs,
@@ -271,8 +274,9 @@ CI). Open work is on the [roadmap board](https://github.com/orgs/cryptuon/projec
 issues labelled `good first issue`, `help wanted` and `agent-ready` are good
 places to start. Comment on an issue to claim it.
 
-Security problems: please use GitHub private vulnerability reporting, not a
-public issue (see [`SECURITY.md`](./SECURITY.md)).
+Security problems: open an issue with the `security` label (findings are public
+on purpose while Mentat is pre-launch); see [`SECURITY.md`](./SECURITY.md) for
+the private option.
 
 ## Contributors
 

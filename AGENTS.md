@@ -73,5 +73,5 @@ npm run typecheck && npm run build   # indexer: tsc --noEmit, then tsc
 - Look for issues labelled [`agent-ready`](https://github.com/cryptuon/mentat/issues?q=is%3Aissue+is%3Aopen+label%3Aagent-ready): they name the files involved and list "Done when" criteria.
 - All open work is on the roadmap board: https://github.com/orgs/cryptuon/projects/1
 - Comment on the issue to claim it, keep the PR to one issue, and link it with `Fixes #N`.
-- Security problems go through private vulnerability reporting, not public issues (see `SECURITY.md`).
+- Security problems go in public issues with the `security` label by default; private vulnerability reporting is for findings that must stay private (see `SECURITY.md`).
 - See `CONTRIBUTING.md` for the PR flow.
