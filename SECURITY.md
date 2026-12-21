@@ -1,13 +1,13 @@
 # Security Policy
 
-Mentat is a prototype. The Anchor programs have not been audited, settlement is partly placeholder code, and nothing here should hold real funds. Known gaps are tracked in public issues labelled [`security`](https://github.com/cryptuon/mentat/labels/security); please still report anything new privately.
+Mentat is a prototype. The Anchor programs have not been audited, settlement is partly placeholder code, and nothing here should hold real funds. Known gaps are tracked in public issues labelled [`security`](https://github.com/cryptuon/mentat/labels/security); please report anything new as described below.
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue, discussion or pull request for a vulnerability.
+Mentat is pre-launch. Security findings are tracked in **public issues** on purpose, so that fixes and discussion stay visible.
 
-1. **Preferred:** use GitHub private vulnerability reporting. Go to the repository's **Security** tab and click **Report a vulnerability** (https://github.com/cryptuon/mentat/security/advisories/new).
-2. **Fallback:** email **contact@cryptuon.com** with "SECURITY: mentat" in the subject.
+1. **Default:** open an issue with the `security` label: https://github.com/cryptuon/mentat/issues/new
+2. **If a finding must stay private** (for example, it affects a deployment someone else runs), use **[Report a vulnerability](https://github.com/cryptuon/mentat/security/advisories/new)** instead, or email **contact@cryptuon.com** with the subject line `SECURITY: mentat`.
 
 We aim to acknowledge reports within 48 hours.
 
@@ -22,7 +22,7 @@ When reporting, please include:
 
 We'll work with you to understand the issue, assess severity, and prepare a fix. We ask that you:
 
-- Give a reasonable window for a fix to land before any public disclosure
+- If you reported privately, give a reasonable window for a fix to land before disclosing it publicly
 - Test only against your own localnet or devnet deployments, never against other users' funds, accounts or data
 - Don't use the vulnerability beyond what's needed to demonstrate it
 
