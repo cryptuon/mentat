@@ -1,0 +1,10 @@
+{
+  "title": "mentat: market-factory unit tests",
+  "cwd": "apps/solana-programs",
+  "env": {"CARGO_TARGET_DIR": "/tmp/mentat-target"},
+  "steps": [
+    {"cmd": "# Host unit tests for the market-factory Anchor program: AMM reserves, cost basis, trading deadline"},
+    {"cmd": "# No validator, network or keys needed (same as CI)"},
+    {"cmd": "cargo test -p mentat-programs --lib", "max_lines": 20, "timeout": 600}
+  ]
+}
