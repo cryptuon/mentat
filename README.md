@@ -39,6 +39,8 @@ small, explicit trust assumption instead of a committee or token vote. zkTLS doe
 a notary or attestor signature stands in for the TLS session, so the trust moves to that key
 ([TLSNotary, June 2026](https://tlsnotary.org/blog/2026/06/17/public-verifiability/)). That resolution path is not built yet.
 
+<p align="center"><img src=".github/assets/terminal.svg" alt="Terminal session: cargo test runs the market-factory program unit tests, 13 passed" width="860"></p>
+
 ## Status
 
 | | |
