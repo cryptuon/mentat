@@ -24,7 +24,7 @@ describe("Market Factory", () => {
   const questionText = "Will Bitcoin reach $100k by end of 2025?";
   const outcomes = ["Yes", "No"];
   const tradingFeeBps = 300; // 3%
-  const initialLiquidity = new anchor.BN(10_000_000_000); // 10 SOL
+  const initialLiquidity = new anchor.BN(10_000_000_001); // 10 SOL plus one lamport
   let resolutionDeadline: anchor.BN;
 
   before(async () => {
@@ -54,6 +54,11 @@ describe("Market Factory", () => {
         program.programId
       );
 
+      [lpPositionPDA] = PublicKey.findProgramAddressSync(
+        [Buffer.from("lp_position"), liquidityPoolPDA.toBuffer(), creator.publicKey.toBuffer()],
+        program.programId
+      );
+
       // Initialize market
       const tx = await program.methods
         .initializeMarket(
@@ -64,14 +69,15 @@ describe("Market Factory", () => {
           resolutionDeadline,
           initialLiquidity
         )
-        .accounts({
+        .accountsStrict({
           creator: creator.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
+          lpPosition: lpPositionPDA,
           feeVault: feeVaultPDA,
           systemProgram: SystemProgram.programId,
         })
-        .rpc();
+        .rpc({ commitment: "confirmed" });
 
       console.log("Market initialized:", tx);
 
@@ -89,6 +95,36 @@ describe("Market Factory", () => {
       assert.equal(poolAccount.market.toBase58(), marketPDA.toBase58());
       assert.equal(poolAccount.reserves.length, outcomes.length);
       assert.equal(poolAccount.lpTokenSupply.toNumber(), initialLiquidity.toNumber());
+      assert.deepEqual(poolAccount.reserves.map(r => r.toNumber()), [5_000_000_001, 5_000_000_000]);
+
+      const position = await program.account.lpPositionAccount.fetch(lpPositionPDA);
+      assert(position.pool.equals(liquidityPoolPDA));
+      assert(position.owner.equals(creator.publicKey));
+      assert(position.lpTokens.eq(poolAccount.lpTokenSupply));
+      assert(position.initialInvestment.eq(initialLiquidity));
+      assert(position.feesEarned.isZero());
+    });
+
+    it("Lets the creator withdraw seed liquidity before adding any more", async () => {
+      const amount = new anchor.BN(1_000_001);
+      const before = await provider.connection.getBalance(liquidityPoolPDA, "confirmed");
+      await program.methods.removeLiquidity(amount)
+        .accountsStrict({
+          provider: creator.publicKey,
+          market: marketPDA,
+          liquidityPool: liquidityPoolPDA,
+          lpPosition: lpPositionPDA,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc({ commitment: "confirmed" });
+
+      const after = await provider.connection.getBalance(liquidityPoolPDA, "confirmed");
+      assert.equal(before - after, amount.toNumber());
+      const pool = await program.account.liquidityPoolAccount.fetch(liquidityPoolPDA);
+      const position = await program.account.lpPositionAccount.fetch(lpPositionPDA);
+      assert(position.lpTokens.eq(initialLiquidity.sub(amount)));
+      assert(pool.lpTokenSupply.eq(position.lpTokens));
+      assert(pool.reserves[0].add(pool.reserves[1]).eq(pool.lpTokenSupply));
     });
 
     it("Rejects market with invalid parameters", async () => {
@@ -108,6 +144,11 @@ describe("Market Factory", () => {
         program.programId
       );
 
+      const [invalidLpPositionPDA] = PublicKey.findProgramAddressSync(
+        [Buffer.from("lp_position"), invalidPoolPDA.toBuffer(), creator.publicKey.toBuffer()],
+        program.programId
+      );
+
       try {
         await program.methods
           .initializeMarket(
@@ -118,10 +159,11 @@ describe("Market Factory", () => {
             resolutionDeadline,
             initialLiquidity
           )
-          .accounts({
+          .accountsStrict({
             creator: creator.publicKey,
             market: invalidMarketPDA,
             liquidityPool: invalidPoolPDA,
+            lpPosition: invalidLpPositionPDA,
             feeVault: invalidFeeVaultPDA,
             systemProgram: SystemProgram.programId,
           })
@@ -136,23 +178,14 @@ describe("Market Factory", () => {
 
   describe("Add Liquidity", () => {
     it("Allows LP to add liquidity", async () => {
-      const liquidityAmount = new anchor.BN(5_000_000_000); // 5 SOL
-
-      [lpPositionPDA] = PublicKey.findProgramAddressSync(
-        [
-          Buffer.from("lp_position"),
-          liquidityPoolPDA.toBuffer(),
-          creator.publicKey.toBuffer(),
-        ],
-        program.programId
-      );
+      const liquidityAmount = new anchor.BN(5_000_000_001); // 5 SOL plus one lamport
 
       const poolBefore = await program.account.liquidityPoolAccount.fetch(liquidityPoolPDA);
       const supplyBefore = poolBefore.lpTokenSupply;
 
       const tx = await program.methods
         .addLiquidity(liquidityAmount)
-        .accounts({
+        .accountsStrict({
           provider: creator.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -165,12 +198,13 @@ describe("Market Factory", () => {
 
       // Verify pool supply increased
       const poolAfter = await program.account.liquidityPoolAccount.fetch(liquidityPoolPDA);
-      assert(poolAfter.lpTokenSupply.gt(supplyBefore));
+      assert(poolAfter.lpTokenSupply.eq(supplyBefore.add(liquidityAmount)));
+      assert(poolAfter.reserves[0].add(poolAfter.reserves[1]).eq(poolAfter.lpTokenSupply));
 
-      // Verify LP position created
+      // Verify the creator’s existing position was credited
       const lpPosition = await program.account.lpPositionAccount.fetch(lpPositionPDA);
       assert.equal(lpPosition.owner.toBase58(), creator.publicKey.toBase58());
-      assert(lpPosition.lpTokens.gt(new anchor.BN(0)));
+      assert(lpPosition.lpTokens.eq(poolAfter.lpTokenSupply));
     });
 
     it("Rejects liquidity below minimum", async () => {

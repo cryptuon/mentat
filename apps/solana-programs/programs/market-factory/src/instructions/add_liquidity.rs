@@ -2,6 +2,7 @@ use anchor_lang::prelude::*;
 use anchor_lang::system_program::{transfer, Transfer};
 
 use super::execute_trade::trading_open;
+use super::initialize_market::split_deposit;
 use crate::constants::*;
 use crate::errors::MarketError;
 use crate::events::*;
@@ -90,11 +91,10 @@ pub fn handler(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
         .checked_add(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
 
-    // Distribute amount equally across all outcome reserves
-    let amount_per_outcome = amount / (pool.reserves.len() as u64);
-    for reserve in pool.reserves.iter_mut() {
+    let deposits = split_deposit(amount, pool.reserves.len())?;
+    for (reserve, deposit) in pool.reserves.iter_mut().zip(deposits) {
         *reserve = reserve
-            .checked_add(amount_per_outcome)
+            .checked_add(deposit)
             .ok_or(MarketError::MathOverflow)?;
     }
 

@@ -144,6 +144,31 @@ class SolanaProgramService {
     );
   }
 
+  async initializeMarket(
+    marketId: BN,
+    questionText: string,
+    outcomes: string[],
+    tradingFeeBps: number,
+    resolutionDeadline: BN,
+    initialLiquidity: BN,
+    creator: PublicKey
+  ): Promise<string> {
+    this.ensureInitialized();
+    if (!this.marketFactoryProgram) {
+      throw new Error('Program not initialized with wallet');
+    }
+
+    const [market] = this.deriveMarketPda(marketId);
+    const [liquidityPool] = this.derivePoolPda(market);
+    const [lpPosition] = this.deriveLpPositionPda(liquidityPool, creator);
+    const [feeVault] = this.deriveFeeVaultPda(market);
+
+    return this.marketFactoryProgram.methods
+      .initializeMarket(marketId, questionText, outcomes, tradingFeeBps, resolutionDeadline, initialLiquidity)
+      .accountsStrict({ creator, market, liquidityPool, lpPosition, feeVault, systemProgram: SystemProgram.programId })
+      .rpc();
+  }
+
   // ============================================================================
   // Trading Operations
   // ============================================================================
