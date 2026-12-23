@@ -164,8 +164,8 @@ const result = await solanaProgramService.executeTrade({
   marketPublicKey: new PublicKey('...'),
   outcomeIndex: 0,
   isBuy: true,
-  amount: BigInt(10_000_000), // 10 USDC
-  maxSlippage: 1,
+  amount: BigInt(10_000_000), // lamports
+  minOut: BigInt(9_000_000), // minimum shares
 }, walletPublicKey);
 
 // Estimate trade

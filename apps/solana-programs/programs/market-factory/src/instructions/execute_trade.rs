@@ -55,17 +55,13 @@ pub fn handler(
     outcome_index: u8,
     amount: u64,
     is_buy: bool,
-    max_slippage_bps: u16,
+    min_out: u64,
 ) -> Result<()> {
     // Validate inputs
     require!(amount > 0, MarketError::InvalidAmount);
     require!(
         outcome_index < ctx.accounts.market.num_outcomes,
         MarketError::InvalidOutcomeIndex
-    );
-    require!(
-        max_slippage_bps <= MAX_SLIPPAGE_BPS,
-        MarketError::SlippageExceeded
     );
     require!(
         trading_open(
@@ -91,23 +87,11 @@ pub fn handler(
         position.bump = ctx.bumps.position;
     }
 
-    // Calculate fee
-    let fee = amount
-        .checked_mul(market.trading_fee_bps as u64)
-        .ok_or(MarketError::MathOverflow)?
-        .checked_div(BPS_DENOMINATOR as u64)
-        .ok_or(MarketError::DivisionByZero)?;
-
-    let amount_after_fee = amount.checked_sub(fee).ok_or(MarketError::MathOverflow)?;
-
-    // Calculate shares and execute trade
-    let (shares, price) = if is_buy {
-        // BUY: Calculate shares received for amount
-        let shares = calculate_shares_for_buy(pool, outcome_index, amount_after_fee)?;
-
-        // Check slippage
+    let reserve = pool.reserves[outcome_index as usize];
+    let (shares, price, fee) = if is_buy {
+        let (amount_after_fee, fee) = deduct_fee(amount, market.trading_fee_bps)?;
+        let shares = calculate_shares_for_buy(reserve, amount_after_fee, min_out)?;
         let expected_price = calculate_price(amount_after_fee, shares);
-        check_slippage(expected_price, max_slippage_bps)?;
 
         // Update pool reserves (add lamports, decrease outcome tokens)
         pool.reserves[outcome_index as usize] = pool.reserves[outcome_index as usize]
@@ -135,35 +119,29 @@ pub fn handler(
             amount_after_fee,
         )?;
 
-        (shares, expected_price)
+        (shares, expected_price, fee)
     } else {
         // SELL: Check if trader has enough shares
         require!(
-            position.shares[outcome_index as usize] >= amount_after_fee,
+            position.shares[outcome_index as usize] >= amount,
             MarketError::InsufficientShares
         );
 
-        // Calculate lamports received for shares
-        let lamports = calculate_lamports_for_sell(pool, outcome_index, amount_after_fee)?;
-
-        // Check slippage
-        let expected_price = calculate_price(lamports, amount_after_fee);
-        check_slippage(expected_price, max_slippage_bps)?;
+        let (lamports, fee) =
+            calculate_lamports_for_sell(reserve, amount, market.trading_fee_bps, min_out)?;
+        let gross = lamports.checked_add(fee).ok_or(MarketError::MathOverflow)?;
+        let expected_price = calculate_price(gross, amount);
 
         // Update pool reserves (remove lamports, increase outcome tokens)
         pool.reserves[outcome_index as usize] = pool.reserves[outcome_index as usize]
-            .checked_sub(lamports)
+            .checked_sub(gross)
             .ok_or(MarketError::InsufficientLiquidity)?;
 
         // Realized P&L: cost basis of the sold shares is computed against the
         // position size *before* the sale, so selling an entire position does
         // not divide by zero.
         let total_shares_before: u64 = position.shares.iter().sum();
-        let cost_basis = cost_basis_for_sale(
-            position.total_invested,
-            amount_after_fee,
-            total_shares_before,
-        )?;
+        let cost_basis = cost_basis_for_sale(position.total_invested, amount, total_shares_before)?;
         let pnl = (lamports as i64)
             .checked_sub(cost_basis as i64)
             .ok_or(MarketError::MathOverflow)?;
@@ -178,22 +156,18 @@ pub fn handler(
 
         // Update position
         position.shares[outcome_index as usize] = position.shares[outcome_index as usize]
-            .checked_sub(amount_after_fee)
+            .checked_sub(amount)
             .ok_or(MarketError::MathOverflow)?;
 
-        // Transfer lamports from pool to trader
-        **pool.to_account_info().try_borrow_mut_lamports()? -= lamports;
-        **ctx
-            .accounts
-            .trader
-            .to_account_info()
-            .try_borrow_mut_lamports()? += lamports;
+        // Split the gross payout between the seller and the fee vault.
+        pool.sub_lamports(gross)?;
+        ctx.accounts.trader.add_lamports(lamports)?;
+        fee_vault.add_lamports(fee)?;
 
-        (amount_after_fee, expected_price)
+        (amount, expected_price, fee)
     };
 
-    // Transfer fee to fee vault
-    if fee > 0 {
+    if is_buy && fee > 0 {
         transfer(
             CpiContext::new(
                 ctx.accounts.system_program.to_account_info(),
@@ -204,7 +178,9 @@ pub fn handler(
             ),
             fee,
         )?;
+    }
 
+    if fee > 0 {
         fee_vault.total_collected = fee_vault
             .total_collected
             .checked_add(fee)
@@ -260,15 +236,7 @@ pub(crate) fn trading_open(now: i64, resolution_deadline: i64) -> bool {
 }
 
 /// Calculate shares received when buying
-fn calculate_shares_for_buy(
-    pool: &LiquidityPoolAccount,
-    outcome_index: u8,
-    amount: u64,
-) -> Result<u64> {
-    // Using constant product formula: x * y = k
-    // shares = reserve / (1 + amount/reserve) - reserve
-    let reserve = pool.reserves[outcome_index as usize];
-
+fn calculate_shares_for_buy(reserve: u64, amount: u64, min_out: u64) -> Result<u64> {
     // Simplified calculation for better precision
     let new_reserve = reserve
         .checked_add(amount)
@@ -281,18 +249,17 @@ fn calculate_shares_for_buy(
         .checked_div(new_reserve as u128)
         .ok_or(MarketError::DivisionByZero)? as u64;
 
+    require!(shares >= min_out, MarketError::SlippageExceeded);
     Ok(shares)
 }
 
 /// Calculate lamports received when selling
 fn calculate_lamports_for_sell(
-    pool: &LiquidityPoolAccount,
-    outcome_index: u8,
+    reserve: u64,
     shares: u64,
-) -> Result<u64> {
-    // Using constant product formula
-    let reserve = pool.reserves[outcome_index as usize];
-
+    fee_bps: u16,
+    min_out: u64,
+) -> Result<(u64, u64)> {
     // Ensure we have enough liquidity
     require!(reserve > shares, MarketError::InsufficientLiquidity);
 
@@ -306,7 +273,9 @@ fn calculate_lamports_for_sell(
         )
         .ok_or(MarketError::DivisionByZero)? as u64;
 
-    Ok(lamports)
+    let (net, fee) = deduct_fee(lamports, fee_bps)?;
+    require!(net >= min_out, MarketError::SlippageExceeded);
+    Ok((net, fee))
 }
 
 /// Pro-rata cost basis of `shares_sold` out of a position holding
@@ -333,19 +302,49 @@ fn calculate_price(lamports: u64, shares: u64) -> u64 {
         .unwrap_or(0) as u64
 }
 
-/// Check if slippage is within tolerance
-fn check_slippage(_price: u64, max_slippage_bps: u16) -> Result<()> {
-    // For now, basic check - can be enhanced with oracle price
-    require!(
-        max_slippage_bps <= MAX_SLIPPAGE_BPS,
-        MarketError::SlippageExceeded
-    );
-    Ok(())
+/// Return net lamports and the fee, rounded down to whole lamports.
+fn deduct_fee(lamports: u64, fee_bps: u16) -> Result<(u64, u64)> {
+    let fee = (lamports as u128)
+        .checked_mul(fee_bps as u128)
+        .ok_or(MarketError::MathOverflow)?
+        .checked_div(BPS_DENOMINATOR as u128)
+        .ok_or(MarketError::DivisionByZero)?;
+    let fee = u64::try_from(fee).map_err(|_| error!(MarketError::MathOverflow))?;
+    let net = lamports.checked_sub(fee).ok_or(MarketError::MathOverflow)?;
+    Ok((net, fee))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn buy_enforces_minimum_shares() {
+        assert_eq!(calculate_shares_for_buy(900, 100, 90).unwrap(), 90);
+        assert_eq!(
+            calculate_shares_for_buy(900, 100, 91).unwrap_err(),
+            error!(MarketError::SlippageExceeded)
+        );
+    }
+
+    #[test]
+    fn sell_enforces_minimum_after_lamport_fee() {
+        // 1,000 shares yield 900 lamports gross, so a 1% fee is 9 lamports.
+        assert_eq!(
+            calculate_lamports_for_sell(9_000, 1_000, 100, 891).unwrap(),
+            (891, 9)
+        );
+        assert_eq!(
+            calculate_lamports_for_sell(9_000, 1_000, 100, 892).unwrap_err(),
+            error!(MarketError::SlippageExceeded)
+        );
+    }
+
+    #[test]
+    fn fee_rounds_down_and_handles_large_amounts() {
+        assert_eq!(deduct_fee(99, 100).unwrap(), (99, 0));
+        assert_eq!(deduct_fee(u64::MAX, 100).unwrap().1, u64::MAX / 100);
+    }
 
     #[test]
     fn cost_basis_full_position_sale_does_not_divide_by_zero() {

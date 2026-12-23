@@ -322,8 +322,8 @@
           "type": "bool"
         },
         {
-          "name": "max_slippage_bps",
-          "type": "u16"
+          "name": "min_out",
+          "type": "u64"
         }
       ]
     },
