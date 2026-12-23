@@ -1,4 +1,4 @@
-import { BorshCoder, Event, EventParser } from '@coral-xyz/anchor';
+import { BorshCoder, Event, EventParser, web3 } from '@coral-xyz/anchor';
 import { PublicKey } from '@solana/web3.js';
 import { createChildLogger } from '../logger';
 import { EventType, ParsedEvent } from '../types/events';
@@ -22,11 +22,11 @@ export class SolanaEventParser {
     try {
       // Create event parsers from IDLs
       this.factoryParser = new EventParser(
-        this.factoryProgramId,
+        new web3.PublicKey(this.factoryProgramId.toBytes()),
         new BorshCoder(factoryIdl)
       );
       this.settlementParser = new EventParser(
-        this.settlementProgramId,
+        new web3.PublicKey(this.settlementProgramId.toBytes()),
         new BorshCoder(settlementIdl)
       );
       logger.info('Event parsers initialized');
