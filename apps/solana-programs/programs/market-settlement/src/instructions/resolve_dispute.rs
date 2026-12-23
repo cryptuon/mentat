@@ -14,7 +14,7 @@ pub struct ResolveDispute<'info> {
 
     /// Market account
     /// CHECK: Validated against dispute.market
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Market resolution account
     #[account(
@@ -36,12 +36,12 @@ pub struct ResolveDispute<'info> {
         seeds = [b"dispute_vault", market.key().as_ref()],
         bump,
     )]
-    pub dispute_vault: AccountInfo<'info>,
+    pub dispute_vault: UncheckedAccount<'info>,
 
     /// Disputer account (to return/slash stake)
     /// CHECK: Validated against dispute.disputer
     #[account(mut)]
-    pub disputer: AccountInfo<'info>,
+    pub disputer: UncheckedAccount<'info>,
 
     pub system_program: Program<'info, System>,
 }

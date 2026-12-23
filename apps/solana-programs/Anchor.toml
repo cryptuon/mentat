@@ -1,4 +1,6 @@
 [toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.5.2"
 package_manager = "yarn"
 
 [features]
@@ -8,9 +10,6 @@ skip-lint = false
 [programs.localnet]
 mentat_programs = "3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va"
 market_settlement = "mktRU9S5U6cKzX6dvKeyUgm8g8VPRZxuzizfNX18cR1"
-
-[registry]
-url = "https://api.apr.dev"
 
 [provider]
 cluster = "localnet"

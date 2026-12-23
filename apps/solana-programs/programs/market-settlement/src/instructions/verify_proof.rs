@@ -14,7 +14,7 @@ pub struct VerifyProof<'info> {
 
     /// Market account
     /// CHECK: Validated against proof.market
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Resolution account
     #[account(

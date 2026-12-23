@@ -4,19 +4,19 @@ use anchor_lang::prelude::*;
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, Debug)]
 pub enum MarketState {
     /// Market is being initialized
-    Initializing = 0,
+    Initializing,
     /// Market is active and tradeable
-    Active = 1,
+    Active,
     /// Market is frozen (no trading)
-    Frozen = 2,
+    Frozen,
     /// Market is resolved and awaiting settlement
-    Resolved = 3,
+    Resolved,
     /// Market is settled and payouts distributed
-    Settled = 4,
+    Settled,
     /// Market is closed permanently
-    Closed = 5,
+    Closed,
     /// Market resolution is being disputed
-    Disputed = 6,
+    Disputed,
 }
 
 /// Main market account storing all market data
@@ -232,4 +232,24 @@ impl FeeVaultAccount {
         8 + // total_collected
         8 + // total_withdrawn
         1; // bump
+}
+
+#[test]
+fn market_state_wire_tags() {
+    for (tag, value) in [
+        MarketState::Initializing,
+        MarketState::Active,
+        MarketState::Frozen,
+        MarketState::Resolved,
+        MarketState::Settled,
+        MarketState::Closed,
+        MarketState::Disputed,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bytes = [tag as u8];
+        assert_eq!(borsh::to_vec(&value).unwrap(), bytes);
+        assert_eq!(MarketState::try_from_slice(&bytes).unwrap(), value);
+    }
 }
