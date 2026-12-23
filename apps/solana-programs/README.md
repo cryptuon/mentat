@@ -22,6 +22,22 @@ Resolves markets and distributes payouts.
 - Calculate and distribute payouts
 - Handle disputes
 
+### Resolution lifecycle
+
+After the trading deadline, call `resolve_market` with a verified proof for the
+market and winning outcome. The settlement program signs the factory CPI with
+the market's resolution PDA. Once the dispute deadline has passed, anyone can
+call `finalize_market` if there is no open dispute and the outcomes agree.
+The creator can freeze or resume trading through `update_market_state`.
+For a traded market the creator key cannot resolve or supply the verification.
+Proof verification remains a prototype.
+
+Until trader claims are tracked, `close_market` only returns the initial deposit
+for settled markets with no trades and no outstanding additional LP tokens.
+New pools store `initial_liquidity` at the end of the account. Existing pools
+need migration before using this layout. The localnet lifecycle test in
+`tests/mentat-programs.ts` waits for both one-hour windows.
+
 ## Prerequisites
 
 - **Rust** 1.75+
