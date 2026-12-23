@@ -1,0 +1,168 @@
+fixtures:
+  - match: { model: error-prone, contains: "429" }
+    response: { error: { status: 429, message: "HTTP 429 rate limit exceeded" } }
+  - match: { model: error-prone }
+    response: { error: { status: 500, message: "HTTP 500 internal server error" } }
+  - match: { system_contains: "recommended_primary", contains: "Bitcoin" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use the public record.
+        [[ ## sources ## ]]
+        [{"url":"https://example.org/btc","type":"api","reliability":0.95}]
+        [[ ## recommended_primary ## ]]
+        https://example.org/btc
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "outcomes", contains: "Bitcoin" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use a binary question.
+        [[ ## question ## ]]
+        Will Bitcoin reach $100,000 by December 31, 2025?
+        [[ ## summary ## ]]
+        Bitcoin milestone.
+        [[ ## outcomes ## ]]
+        [{"label":"Yes","payout_weight":1.0},{"label":"No","payout_weight":0.0}]
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "trigger_condition", contains: "Bitcoin" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Check the published field.
+        [[ ## trigger_condition ## ]]
+        price_usd >= 100000
+        [[ ## fallback_logic ## ]]
+        Retry after one hour.
+        [[ ## invalidation_clause ## ]]
+        Invalidate after 24 hours without data.
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "recommended_primary", contains: "election" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use the public record.
+        [[ ## sources ## ]]
+        [{"url":"https://example.org/vote","type":"api","reliability":0.95}]
+        [[ ## recommended_primary ## ]]
+        https://example.org/vote
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "outcomes", contains: "election" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use a binary question.
+        [[ ## question ## ]]
+        Will the incumbent party win the 2024 US presidential election?
+        [[ ## summary ## ]]
+        election milestone.
+        [[ ## outcomes ## ]]
+        [{"label":"Yes","payout_weight":1.0},{"label":"No","payout_weight":0.0}]
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "trigger_condition", contains: "election" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Check the published field.
+        [[ ## trigger_condition ## ]]
+        winner == incumbent
+        [[ ## fallback_logic ## ]]
+        Retry after one hour.
+        [[ ## invalidation_clause ## ]]
+        Invalidate after 24 hours without data.
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "recommended_primary", contains: "GPT-5" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use the public record.
+        [[ ## sources ## ]]
+        [{"url":"https://example.org/releases","type":"api","reliability":0.95}]
+        [[ ## recommended_primary ## ]]
+        https://example.org/releases
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "outcomes", contains: "GPT-5" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use a binary question.
+        [[ ## question ## ]]
+        Will OpenAI release GPT-5 before the end of 2025?
+        [[ ## summary ## ]]
+        GPT-5 milestone.
+        [[ ## outcomes ## ]]
+        [{"label":"Yes","payout_weight":1.0},{"label":"No","payout_weight":0.0}]
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "trigger_condition", contains: "GPT-5" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Check the published field.
+        [[ ## trigger_condition ## ]]
+        release == GPT-5
+        [[ ## fallback_logic ## ]]
+        Retry after one hour.
+        [[ ## invalidation_clause ## ]]
+        Invalidate after 24 hours without data.
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "Detailed explanation of market design" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Use one verifiable field.
+        [[ ## plan ## ]]
+        Check the record.
+        [[ ## rationale ## ]]
+        The public record provides a binary result.
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "quality_score" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        The question has a deadline.
+        [[ ## quality_score ## ]]
+        0.91
+        [[ ## clarity_score ## ]]
+        0.92
+        [[ ## issues ## ]]
+        []
+        [[ ## suggestions ## ]]
+        ["Archive the record"]
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "safety_score" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        The record is public.
+        [[ ## safety_score ## ]]
+        0.98
+        [[ ## concerns ## ]]
+        []
+        [[ ## is_appropriate ## ]]
+        true
+        [[ ## completed ## ]]
+
+  - match: { system_contains: "compliant" }
+    response:
+      content: |
+        [[ ## reasoning ## ]]
+        Resolution rules are explicit.
+        [[ ## compliant ## ]]
+        true
+        [[ ## errors ## ]]
+        []
+        [[ ## warnings ## ]]
+        []
+        [[ ## completed ## ]]
+
