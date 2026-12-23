@@ -10,6 +10,7 @@ from loguru import logger
 
 from mentat_agents.agents import DraftAgent, ScoutAgent, ValidatorAgent
 from mentat_agents.config import get_settings
+from mentat_agents.tracing import span
 from mentat_agents.types import MarketDraftData, MarketTopic, ValidationResult
 
 settings = get_settings()
@@ -80,6 +81,15 @@ class MarketCreationOrchestrator:
             Dict with draft data, validation results, and submission status
         """
         job_id = str(uuid.uuid4())
+        with span("create_market_draft", job_id=job_id, category=topic.category) as root:
+            result = await self._run_pipeline(job_id, topic, user_id, deadline_days, auto_submit)
+            if root is not None:
+                root.set_attribute("success", result["success"])
+            return result
+
+    async def _run_pipeline(
+        self, job_id: str, topic: MarketTopic, user_id: str, deadline_days: int, auto_submit: bool
+    ) -> dict[str, Any]:
         logger.info(f"[{job_id}] Starting market creation for topic: {topic.category}")
 
         result = {
@@ -97,7 +107,8 @@ class MarketCreationOrchestrator:
         try:
             # Step 1: Scout data sources
             logger.info(f"[{job_id}] Running scout agent...")
-            sources = await asyncio.to_thread(self.scout.run, topic)
+            with span("scout"):
+                sources = await asyncio.to_thread(self.scout.run, topic)
 
             if not sources:
                 result["errors"].append("No suitable data sources found")
@@ -107,16 +118,20 @@ class MarketCreationOrchestrator:
 
             # Step 2: Generate draft
             logger.info(f"[{job_id}] Running draft agent...")
-            draft = await asyncio.to_thread(
-                self.draft.run, topic, sources=sources, deadline_days=deadline_days
-            )
+            with span("draft"):
+                draft = await asyncio.to_thread(
+                    self.draft.run, topic, sources=sources, deadline_days=deadline_days
+                )
             result["draft"] = draft.model_dump()
 
             logger.info(f"[{job_id}] Draft generated: {draft.question_text[:50]}...")
 
             # Step 3: Validate draft
             logger.info(f"[{job_id}] Running validator agent...")
-            validation = await asyncio.to_thread(self.validator.run, draft)
+            with span("validator") as agent:
+                validation = await asyncio.to_thread(self.validator.run, draft)
+                if agent is not None:
+                    agent.set_attribute("validation.is_valid", validation.is_valid)
             result["validation"] = validation.model_dump()
 
             logger.info(
