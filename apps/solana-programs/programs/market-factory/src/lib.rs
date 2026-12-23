@@ -51,9 +51,9 @@ pub mod market_factory {
         outcome_index: u8,
         amount: u64,
         is_buy: bool,
-        max_slippage_bps: u16,
+        min_out: u64,
     ) -> Result<()> {
-        instructions::execute_trade::handler(ctx, outcome_index, amount, is_buy, max_slippage_bps)
+        instructions::execute_trade::handler(ctx, outcome_index, amount, is_buy, min_out)
     }
 
     /// Update market state (Admin only)

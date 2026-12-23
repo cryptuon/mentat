@@ -177,7 +177,7 @@ class SolanaProgramService {
    * Execute a trade (buy or sell outcome shares)
    */
   async executeTrade(
-    params: TradeParams,
+    params: Omit<TradeParams, 'maxSlippage'> & { minOut: bigint },
     walletPublicKey: PublicKey
   ): Promise<TradeResult> {
     this.ensureInitialized();
@@ -195,7 +195,7 @@ class SolanaProgramService {
           params.outcomeIndex,
           new BN(params.amount.toString()),
           params.isBuy,
-          params.maxSlippage * 100 // Convert to basis points
+          new BN(params.minOut.toString())
         )
         .accounts({
           trader: walletPublicKey,

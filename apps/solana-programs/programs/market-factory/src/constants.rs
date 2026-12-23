@@ -16,9 +16,6 @@ pub const MAX_TRADING_FEE_BPS: u16 = 500;
 /// Maximum settlement fee (2%)
 pub const MAX_SETTLEMENT_FEE_BPS: u16 = 200;
 
-/// Maximum slippage allowed (20%)
-pub const MAX_SLIPPAGE_BPS: u16 = 2000;
-
 /// Minimum liquidity required
 pub const MIN_LIQUIDITY: u64 = 1_000_000; // 0.001 SOL
 
