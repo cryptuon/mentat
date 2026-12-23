@@ -65,4 +65,12 @@ pub mod market_factory {
     pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
         instructions::close_market::handler(ctx)
     }
+
+    pub fn set_resolution(ctx: Context<SetResolution>, winning_outcome: u8) -> Result<()> {
+        instructions::set_resolution::handler(ctx, winning_outcome)
+    }
+
+    pub fn settle_market(ctx: Context<SetResolution>) -> Result<()> {
+        instructions::set_resolution::settle(ctx)
+    }
 }

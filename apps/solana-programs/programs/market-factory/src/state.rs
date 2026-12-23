@@ -117,6 +117,9 @@ pub struct LiquidityPoolAccount {
 
     /// PDA bump seed
     pub bump: u8,
+
+    /// Creator deposit locked in the pool until closure, without an LP position.
+    pub initial_liquidity: u64,
 }
 
 impl LiquidityPoolAccount {
@@ -129,7 +132,8 @@ impl LiquidityPoolAccount {
         32 + // fee_vault
         16 + // invariant (u128)
         8 + // total_fees_collected
-        1; // bump
+        1 + // bump
+        8; // initial_liquidity
 }
 
 /// User position account

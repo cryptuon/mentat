@@ -85,4 +85,7 @@ pub enum SettlementError {
 
     #[msg("Invalid payout calculation")]
     InvalidPayoutCalculation,
+
+    #[msg("The creator cannot resolve or verify the outcome of a traded market")]
+    CreatorCannotResolve,
 }

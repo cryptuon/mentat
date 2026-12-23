@@ -43,7 +43,7 @@ pub struct CloseMarket<'info> {
 pub fn handler(ctx: Context<CloseMarket>) -> Result<()> {
     let market = &mut ctx.accounts.market;
     let fee_vault = &mut ctx.accounts.fee_vault;
-    let pool = &ctx.accounts.liquidity_pool;
+    let pool = &mut ctx.accounts.liquidity_pool;
 
     // Ensure market is settled
     require!(
@@ -57,12 +57,20 @@ pub fn handler(ctx: Context<CloseMarket>) -> Result<()> {
         .checked_sub(fee_vault.total_withdrawn)
         .ok_or(MarketError::MathOverflow)?;
 
-    // Verify pool is empty (all positions claimed)
-    let total_reserves: u64 = pool.reserves.iter().sum();
+    // No LP position exists for the initial supply. Until trader claims are
+    // tracked, only an untraded pool can safely return that deposit.
     require!(
-        total_reserves == 0 || pool.lp_token_supply == 0,
+        can_close(
+            market.total_trades,
+            pool.lp_token_supply,
+            pool.initial_liquidity
+        ),
         MarketError::PoolNotEmpty
     );
+    pool.sub_lamports(pool.initial_liquidity)?;
+    ctx.accounts.creator.add_lamports(pool.initial_liquidity)?;
+    pool.lp_token_supply = 0;
+    pool.reserves.fill(0);
 
     // Transfer remaining fees to creator
     if available_fees > 0 {
@@ -97,4 +105,21 @@ pub fn handler(ctx: Context<CloseMarket>) -> Result<()> {
     );
 
     Ok(())
+}
+
+fn can_close(trades: u64, supply: u64, initial: u64) -> bool {
+    trades == 0 && initial > 0 && supply == initial
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_untraded_pools_with_just_the_initial_deposit_can_close() {
+        assert!(can_close(0, 100, 100));
+        assert!(!can_close(1, 100, 100));
+        assert!(!can_close(0, 101, 100));
+        assert!(!can_close(1, 0, 100));
+    }
 }

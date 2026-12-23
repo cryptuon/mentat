@@ -115,6 +115,7 @@ pub fn handler(
     pool.invariant = 0;
 
     pool.lp_token_supply = initial_liquidity;
+    pool.initial_liquidity = initial_liquidity;
     pool.fee_vault = ctx.accounts.fee_vault.key();
     pool.total_fees_collected = 0;
     pool.bump = ctx.bumps.liquidity_pool;
