@@ -82,6 +82,35 @@ VALIDATOR_MIN_QUALITY_SCORE=0.7
 BACKEND_API_URL=http://localhost:8000
 ```
 
+## Optional OpenTelemetry tracing
+
+From `apps/ai-agents`, start Jaeger locally and run one draft with the configured
+model provider. This example uses your provider API key and can incur model costs.
+It leaves backend submission off.
+
+```bash
+uv pip install -e '.[tracing]'
+docker run --rm -d --name mentat-jaeger \
+  -p 127.0.0.1:16686:16686 -p 127.0.0.1:4318:4318 \
+  jaegertracing/all-in-one:1.62
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+export OTEL_SERVICE_NAME=mentat-ai-agents
+.venv/bin/python -m src.orchestrator
+```
+
+Open [Jaeger](http://localhost:16686), select `mentat-ai-agents` and click
+**Find Traces**. Open `create_market_draft` and match its `job_id` to the printed
+job ID. A completed draft shows `scout`, `draft` and `validator` spans, with
+`validation.is_valid` on the validator. Expand each stage to see the model,
+call duration and token counts when DSPy reports usage. Stop Jaeger with
+`docker stop mentat-jaeger`.
+
+The same settings work in `.env`. Use an OTLP/HTTP base URL without
+`/v1/traces`. Leaving the endpoint empty, omitting the extra or setting
+`OTEL_SDK_DISABLED=true` disables tracing. Traces omit prompts and responses
+by default. Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`
+only if the collector may receive sensitive input and model output.
+
 ## Usage
 
 ### Quick Start

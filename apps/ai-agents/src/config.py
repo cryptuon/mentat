@@ -1,4 +1,5 @@
 """Configuration for AI agents service."""
+
 from functools import lru_cache
 from typing import Literal
 
@@ -43,6 +44,12 @@ class Settings(BaseSettings):
 
     # Redis (for job queue)
     redis_url: str = "redis://localhost:6379/1"
+
+    # Optional OpenTelemetry tracing
+    otel_sdk_disabled: bool = False
+    otel_exporter_otlp_endpoint: str = ""
+    otel_service_name: str = "mentat-ai-agents"
+    otel_instrumentation_genai_capture_message_content: bool = False
 
     # Logging
     log_level: str = "INFO"
