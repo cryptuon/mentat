@@ -1,4 +1,5 @@
 """Base agent class for DSPy-based agents."""
+
 import dspy
 from loguru import logger
 
@@ -20,8 +21,15 @@ def build_lm(
     classes, so agents built on them failed with ``AttributeError`` on a
     fresh install.
     """
+    options = {}
     if provider == "openai":
         api_key = settings.openai_api_key
+        if settings.openai_base_url:
+            options["api_base"] = settings.openai_base_url
+            if not api_key:
+                # Supply a non-secret placeholder so the SDK never inherits a provider key.
+                api_key = "unused"
+                options.update(cache=False, num_retries=0)
     elif provider == "anthropic":
         api_key = settings.anthropic_api_key
     else:
@@ -32,6 +40,7 @@ def build_lm(
         api_key=api_key or None,
         temperature=temperature,
         max_tokens=max_tokens,
+        **options,
     )
 
 

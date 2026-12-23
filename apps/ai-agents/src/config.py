@@ -1,7 +1,9 @@
 """Configuration for AI agents service."""
+
 from functools import lru_cache
 from typing import Literal
 
+import httpx
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,6 +26,7 @@ class Settings(BaseSettings):
 
     # AI Services
     openai_api_key: str = Field(default="")
+    openai_base_url: str | None = None
     anthropic_api_key: str = Field(default="")
     default_model: str = "gpt-4-turbo-preview"
     default_provider: Literal["openai", "anthropic"] = "openai"
@@ -47,6 +50,16 @@ class Settings(BaseSettings):
     # Logging
     log_level: str = "INFO"
     log_format: str = "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>"
+
+    def use_simllm(self, model: str = "mentat") -> None:
+        """Keep offline runs local even when a provider is configured in .env."""
+        url = httpx.URL(self.openai_base_url or "http://localhost:8080/v1")
+        if url.scheme != "http" or url.host not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("Offline mode requires a local HTTP OPENAI_BASE_URL")
+        self.default_provider = "openai"
+        self.default_model = model
+        self.openai_base_url = str(url)
+        self.openai_api_key = ""
 
 
 @lru_cache

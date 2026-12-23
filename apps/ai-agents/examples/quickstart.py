@@ -4,23 +4,31 @@ Quickstart example for Mentat AI Agents.
 
 This script demonstrates how to use the agent system to create a prediction market.
 """
+
+import argparse
 import sys
 from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import dspy
 from loguru import logger
 
+from src.config import get_settings
 from src.orchestrator import SyncOrchestrator
 from src.types import MarketTopic
 
 
-def main():
+def main(offline: bool = False) -> None:
     """Run quickstart example."""
     # Configure logging
     logger.add("quickstart.log", rotation="10 MB", level="INFO")
     logger.info("Starting Mentat AI Agents Quickstart")
+
+    if offline:
+        get_settings().use_simllm()
+        dspy.configure(adapter=dspy.ChatAdapter())
 
     # Initialize orchestrator
     orchestrator = SyncOrchestrator()
@@ -46,15 +54,17 @@ def main():
 
     # Process each topic
     for i, topic in enumerate(topics, 1):
-        print(f"\n{'='*80}")
+        print(f"\n{'=' * 80}")
         print(f"Example {i}/{len(topics)}: {topic.category}")
-        print(f"{'='*80}")
+        print(f"{'=' * 80}")
         print(f"Context: {topic.context}\n")
 
         try:
             # Create market draft
             logger.info(f"Processing topic {i}: {topic.category}")
 
+            if offline:
+                start = len(dspy.settings.lm.history)
             result = orchestrator.create_market_draft(
                 topic=topic,
                 user_id="quickstart-demo",
@@ -63,11 +73,17 @@ def main():
             )
 
             # Display results
+            if offline and not result["success"]:
+                raise RuntimeError(" ".join(result["errors"]))
             if result["success"]:
                 draft = result["draft"]
                 validation = result["validation"]
 
                 print("✅ Draft Generated Successfully\n")
+                if offline:
+                    calls = dspy.settings.lm.history[start:]
+                    for field in ("prompt_tokens", "completion_tokens"):
+                        print(field, sum(call["usage"][field] for call in calls))
 
                 print(f"Question: {draft['question_text']}")
                 print(f"Summary:  {draft['summary']}\n")
@@ -76,35 +92,35 @@ def main():
                 for outcome in draft["outcomes"]:
                     print(f"  • {outcome['label']}")
 
-                print(f"\nTrigger Condition:")
+                print("\nTrigger Condition:")
                 print(f"  {draft['trigger_condition']}\n")
 
-                print(f"Primary Sources:")
+                print("Primary Sources:")
                 for source in draft["primary_sources"][:3]:
                     print(f"  • {source}")
 
-                print(f"\nValidation Results:")
+                print("\nValidation Results:")
                 print(f"  Valid:   {validation['is_valid']}")
                 print(f"  Quality: {validation['quality_score']:.2f}")
                 print(f"  Safety:  {validation['safety_score']:.2f}")
                 print(f"  Clarity: {validation['clarity_score']:.2f}")
 
                 if validation["errors"]:
-                    print(f"\n  Errors:")
+                    print("\n  Errors:")
                     for error in validation["errors"]:
                         print(f"    ❌ {error}")
 
                 if validation["warnings"]:
-                    print(f"\n  Warnings:")
+                    print("\n  Warnings:")
                     for warning in validation["warnings"]:
                         print(f"    ⚠️  {warning}")
 
                 if validation["suggestions"]:
-                    print(f"\n  Suggestions:")
+                    print("\n  Suggestions:")
                     for suggestion in validation["suggestions"][:3]:
                         print(f"    💡 {suggestion}")
 
-                print(f"\nAI Rationale (excerpt):")
+                print("\nAI Rationale (excerpt):")
                 rationale = draft["ai_rationale"]
                 print(f"  {rationale[:200]}...")
 
@@ -113,14 +129,17 @@ def main():
                 print(f"Errors: {result['errors']}")
 
         except Exception as e:
+            if offline:
+                raise
             logger.error(f"Failed to process topic {i}: {e}")
             print(f"❌ Error: {e}")
 
-        input("\nPress Enter to continue to next example...")
+        if not offline:
+            input("\nPress Enter to continue to next example...")
 
-    print(f"\n{'='*80}")
+    print(f"\n{'=' * 80}")
     print("Quickstart Complete!")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     print("\nNext steps:")
     print("1. Review the generated drafts above")
     print("2. Check 'quickstart.log' for detailed logs")
@@ -141,15 +160,21 @@ if __name__ == "__main__":
     ╚══════════════════════════════════════════════════════════════╝
     """)
 
-    print("\n⚠️  Note: This requires OPENAI_API_KEY or ANTHROPIC_API_KEY in .env\n")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--offline", action="store_true", help="Use a local simllm server")
+    args = parser.parse_args()
+    if not args.offline:
+        print("\n⚠️  Note: This requires OPENAI_API_KEY or ANTHROPIC_API_KEY in .env\n")
 
     try:
-        main()
+        main(args.offline)
     except KeyboardInterrupt:
         print("\n\nQuickstart interrupted by user.")
     except Exception as e:
         logger.error(f"Quickstart failed: {e}")
         print(f"\n❌ Fatal error: {e}")
+        if args.offline:
+            sys.exit(1)
         print("\nMake sure you have:")
         print("  1. Set OPENAI_API_KEY in .env")
         print("  2. Installed dependencies: pip install -r requirements.txt")
