@@ -587,6 +587,179 @@
       ]
     },
     {
+      "name": "set_resolution",
+      "discriminator": [
+        108,
+        166,
+        201,
+        180,
+        77,
+        249,
+        129,
+        235
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "resolution",
+          "signer": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                11,
+                119,
+                45,
+                166,
+                60,
+                255,
+                229,
+                203,
+                222,
+                61,
+                190,
+                137,
+                70,
+                199,
+                34,
+                159,
+                63,
+                61,
+                57,
+                218,
+                189,
+                237,
+                126,
+                108,
+                168,
+                199,
+                133,
+                166,
+                170,
+                41,
+                218,
+                116
+              ]
+            }
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "winning_outcome",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "settle_market",
+      "discriminator": [
+        193,
+        153,
+        95,
+        216,
+        166,
+        6,
+        144,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "resolution",
+          "signer": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                11,
+                119,
+                45,
+                166,
+                60,
+                255,
+                229,
+                203,
+                222,
+                61,
+                190,
+                137,
+                70,
+                199,
+                34,
+                159,
+                63,
+                61,
+                57,
+                218,
+                189,
+                237,
+                126,
+                108,
+                168,
+                199,
+                133,
+                166,
+                170,
+                41,
+                218,
+                116
+              ]
+            }
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "update_market_state",
       "docs": [
         "Update market state (Admin only)"
@@ -605,7 +778,7 @@
         {
           "name": "authority",
           "docs": [
-            "Market creator or authorized admin"
+            "Market creator"
           ],
           "writable": true,
           "signer": true

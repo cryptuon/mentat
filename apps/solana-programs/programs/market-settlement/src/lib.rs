@@ -55,4 +55,8 @@ pub mod market_settlement {
     ) -> Result<()> {
         instructions::resolve_dispute::handler(ctx, dispute_id, resolution)
     }
+
+    pub fn finalize_market(ctx: Context<FinalizeMarket>) -> Result<()> {
+        instructions::finalize_market::handler(ctx)
+    }
 }
