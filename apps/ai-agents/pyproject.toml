@@ -53,3 +53,5 @@ ignore = ["E501"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["simllm: requires the local simllm fixture server"]
+addopts = "-m 'not simllm'"

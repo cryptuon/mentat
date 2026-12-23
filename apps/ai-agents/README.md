@@ -49,7 +49,7 @@ Backend API → Database
 ### Prerequisites
 
 - Python 3.11+
-- OpenAI or Anthropic API key
+- OpenAI or Anthropic API key for live runs, or simllm for offline runs
 - Redis (optional, for job queue)
 
 ### Setup
@@ -60,7 +60,7 @@ cd apps/ai-agents
 # Install dependencies
 uv sync
 
-# Configure environment
+# Configure environment for live runs
 cp .env.example .env
 # Edit .env with your API keys
 ```
@@ -70,7 +70,7 @@ cp .env.example .env
 Key environment variables in `.env`:
 
 ```bash
-# Required
+# Required for live runs
 OPENAI_API_KEY=sk-...              # Or ANTHROPIC_API_KEY
 DEFAULT_MODEL=gpt-4-turbo-preview
 DEFAULT_PROVIDER=openai            # or anthropic
@@ -83,6 +83,37 @@ BACKEND_API_URL=http://localhost:8000
 ```
 
 ## Usage
+
+### Offline quickstart and integration tests
+
+Install [simllm 0.2.1](https://github.com/goodput-dev/simllm/releases/tag/v0.2.1)
+and start it from the repository root so it can find the fixtures. The server
+listens on all interfaces on port 8080.
+
+```bash
+simllm serve --config apps/ai-agents/evals/simllm.yaml
+```
+
+In another terminal, from the repository root, run the following with the
+agent dependencies installed. No provider key, Redis or backend is needed.
+
+```bash
+cd apps/ai-agents
+export OPENAI_BASE_URL=http://localhost:8080/v1
+.venv/bin/pytest -m simllm -q
+.venv/bin/python examples/quickstart.py --offline
+```
+
+Both commands use the local OpenAI-compatible endpoint above by default and
+ignore configured provider keys. Plain pytest excludes these tests. The
+`mentat` profile serves the three quickstart topics. The `error-prone` profile
+returns 429 for prompts containing `429` and 500 otherwise.
+
+For token comparisons, the offline quickstart sums `prompt_tokens` and
+`completion_tokens` from each topic's seven uncached DSPy calls in
+`dspy.settings.lm.history`. These are synthetic usage counts reported by
+simllm, independent of elapsed time. Keep the DSPy version and inputs fixed
+when comparing runs.
 
 ### Quick Start
 

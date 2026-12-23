@@ -1,0 +1,25 @@
+server:
+  listen: 0.0.0.0:8080
+  seed: 56
+  seed_from_request: true
+  # simllm resolves this path from the working directory.
+  fixtures: apps/ai-agents/evals/fixtures.yaml
+
+profiles:
+  - name: mentat
+    protocol: openai
+    model_family: chat
+    latency: &latency
+      ttft_ms: { dist: normal_pos, mean: 1, jitter_pct: 0 }
+      itl_ms: { dist: normal_pos, mean: 1, jitter_pct: 0 }
+    tokens: &tokens
+      input_overhead_tokens: 0
+      output_len_tokens: { dist: negbin, mean: 100, dispersion: 0.5 }
+  - name: error-prone
+    protocol: openai
+    model_family: chat
+    latency: *latency
+    tokens: *tokens
+bots:
+  - { name: test, weight: 1.0, prompt_set: general }
+storage: { path: /tmp/mentat-simllm-data }
