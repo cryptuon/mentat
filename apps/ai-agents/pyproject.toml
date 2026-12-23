@@ -37,6 +37,9 @@ Homepage = "https://mentat.cryptuon.com/"
 Documentation = "https://docs.cryptuon.com/mentat/"
 Repository = "https://github.com/cryptuon/mentat"
 
+[tool.setuptools.packages.find]
+include = ["mentat_agents*"]
+
 [build-system]
 requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"

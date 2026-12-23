@@ -87,8 +87,8 @@ BACKEND_API_URL=http://localhost:8000
 ### Quick Start
 
 ```python
-from src.orchestrator import SyncOrchestrator
-from src.types import MarketTopic
+from mentat_agents.orchestrator import SyncOrchestrator
+from mentat_agents.types import MarketTopic
 
 # Initialize orchestrator
 orchestrator = SyncOrchestrator()
@@ -117,8 +117,8 @@ if result["success"]:
 ### Individual Agents
 
 ```python
-from src.agents import ScoutAgent, DraftAgent, ValidatorAgent
-from src.types import MarketTopic
+from mentat_agents.agents import ScoutAgent, DraftAgent, ValidatorAgent
+from mentat_agents.types import MarketTopic
 
 # Scout for data sources
 scout = ScoutAgent()
@@ -141,7 +141,7 @@ print(f"Errors: {validation.errors}")
 
 ```python
 import asyncio
-from src.orchestrator import MarketCreationOrchestrator
+from mentat_agents.orchestrator import MarketCreationOrchestrator
 
 async def create_market():
     orchestrator = MarketCreationOrchestrator()
@@ -166,16 +166,16 @@ Each agent module includes a `__main__` block for testing:
 
 ```bash
 # Test Scout Agent
-python -m src.agents.scout
+python -m mentat_agents.agents.scout
 
 # Test Draft Agent
-python -m src.agents.draft
+python -m mentat_agents.agents.draft
 
 # Test Validator Agent
-python -m src.agents.validator
+python -m mentat_agents.agents.validator
 
 # Test Orchestrator
-python -m src.orchestrator
+python -m mentat_agents.orchestrator
 ```
 
 ### Run Tests
@@ -395,7 +395,7 @@ VALIDATOR_MIN_SAFETY_SCORE=0.9   # Stricter (default 0.8)
 
 ```
 apps/ai-agents/
-├── src/
+├── mentat_agents/
 │   ├── agents/
 │   │   ├── base.py           # Base agent class
 │   │   ├── scout.py          # Scout agent
@@ -420,7 +420,7 @@ apps/ai-agents/
 
 Example:
 ```python
-from src.agents.base import BaseAgent
+from mentat_agents.agents.base import BaseAgent
 import dspy
 
 class CustomSignature(dspy.Signature):
@@ -430,7 +430,7 @@ class CustomSignature(dspy.Signature):
 class CustomAgent(BaseAgent):
     def __init__(self):
         super().__init__()
-        self.processor = dspy.ChainOfThought(CustomSignature)
+        self.processor = self._chain_of_thought(CustomSignature)
 
     def run(self, input_data):
         result = self.processor(input_field=input_data)

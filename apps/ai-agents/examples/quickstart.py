@@ -4,16 +4,13 @@ Quickstart example for Mentat AI Agents.
 
 This script demonstrates how to use the agent system to create a prediction market.
 """
-import sys
-from pathlib import Path
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+import sys
 
 from loguru import logger
 
-from src.orchestrator import SyncOrchestrator
-from src.types import MarketTopic
+from mentat_agents.orchestrator import SyncOrchestrator
+from mentat_agents.types import MarketTopic
 
 
 def main():
@@ -46,9 +43,9 @@ def main():
 
     # Process each topic
     for i, topic in enumerate(topics, 1):
-        print(f"\n{'='*80}")
+        print(f"\n{'=' * 80}")
         print(f"Example {i}/{len(topics)}: {topic.category}")
-        print(f"{'='*80}")
+        print(f"{'=' * 80}")
         print(f"Context: {topic.context}\n")
 
         try:
@@ -76,35 +73,35 @@ def main():
                 for outcome in draft["outcomes"]:
                     print(f"  • {outcome['label']}")
 
-                print(f"\nTrigger Condition:")
+                print("\nTrigger Condition:")
                 print(f"  {draft['trigger_condition']}\n")
 
-                print(f"Primary Sources:")
+                print("Primary Sources:")
                 for source in draft["primary_sources"][:3]:
                     print(f"  • {source}")
 
-                print(f"\nValidation Results:")
+                print("\nValidation Results:")
                 print(f"  Valid:   {validation['is_valid']}")
                 print(f"  Quality: {validation['quality_score']:.2f}")
                 print(f"  Safety:  {validation['safety_score']:.2f}")
                 print(f"  Clarity: {validation['clarity_score']:.2f}")
 
                 if validation["errors"]:
-                    print(f"\n  Errors:")
+                    print("\n  Errors:")
                     for error in validation["errors"]:
                         print(f"    ❌ {error}")
 
                 if validation["warnings"]:
-                    print(f"\n  Warnings:")
+                    print("\n  Warnings:")
                     for warning in validation["warnings"]:
                         print(f"    ⚠️  {warning}")
 
                 if validation["suggestions"]:
-                    print(f"\n  Suggestions:")
+                    print("\n  Suggestions:")
                     for suggestion in validation["suggestions"][:3]:
                         print(f"    💡 {suggestion}")
 
-                print(f"\nAI Rationale (excerpt):")
+                print("\nAI Rationale (excerpt):")
                 rationale = draft["ai_rationale"]
                 print(f"  {rationale[:200]}...")
 
@@ -118,9 +115,9 @@ def main():
 
         input("\nPress Enter to continue to next example...")
 
-    print(f"\n{'='*80}")
+    print(f"\n{'=' * 80}")
     print("Quickstart Complete!")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     print("\nNext steps:")
     print("1. Review the generated drafts above")
     print("2. Check 'quickstart.log' for detailed logs")

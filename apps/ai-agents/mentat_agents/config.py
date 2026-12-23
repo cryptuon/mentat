@@ -1,4 +1,5 @@
 """Configuration for AI agents service."""
+
 from functools import lru_cache
 from typing import Literal
 

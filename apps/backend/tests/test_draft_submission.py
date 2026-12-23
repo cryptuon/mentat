@@ -2,11 +2,14 @@
 
 Runs against an in-memory SQLite database; no Postgres, Redis or API key needed.
 """
+
+import httpx
 import pytest
 from fastapi import HTTPException
 from tortoise import Tortoise
 
 from src.api.v1 import ai_generation, curator, drafts
+from src.main import app
 from src.models.curation import CurationAction, CurationActionType, DraftStatus, MarketDraft
 from src.models.user import User
 from src.schemas.curation import DraftCreateRequest, DraftUpdateRequest
@@ -117,38 +120,32 @@ async def test_submitted_draft_cannot_be_edited(creator):
     assert exc.value.status_code == 400
 
 
-class _StubOrchestrator:
-    async def create_market_draft(self, **_kwargs):
-        return {
-            "success": True,
-            "job_id": "job-1",
-            "draft": dict(DRAFT_DATA),
-            "validation": None,
-            "errors": [],
-        }
-
-    async def close(self):
-        pass
-
-
-class _StubTopic:
-    def __init__(self, **kwargs):
-        self.__dict__.update(kwargs)
-
-
 @pytest.mark.parametrize("auto_submit", [False, True])
 async def test_generated_draft_is_submitted_only_on_request(
     creator, reviewer, monkeypatch, auto_submit
 ):
-    monkeypatch.setattr(ai_generation, "MarketCreationOrchestrator", _StubOrchestrator)
-    monkeypatch.setattr(ai_generation, "AIMarketTopic", _StubTopic)
+    async def stub_generate(self, *, topic, user_id, deadline_days, auto_submit):
+        assert topic.category == "weather"
+        assert user_id == str(creator.id)
+        assert auto_submit is False
+        return {"success": True, "job_id": "job-1", "draft": dict(DRAFT_DATA), "validation": None}
 
-    result = await ai_generation.generate_draft(
-        ai_generation.MarketTopicRequest(topic={"category": "weather"}, auto_submit=auto_submit),
-        current_user=creator,
+    monkeypatch.setattr(
+        ai_generation.MarketCreationOrchestrator, "create_market_draft", stub_generate
     )
+    monkeypatch.setitem(app.dependency_overrides, ai_generation.get_current_user, lambda: creator)
 
-    draft = await MarketDraft.get(id=result.draft_id)
-    assert result.submitted is auto_submit
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/ai/generate-draft",
+            json={"topic": {"category": "weather"}, "auto_submit": auto_submit},
+        )
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["job_id"] == "job-1"
+    draft = await MarketDraft.get(id=result["draft_id"])
+    assert result["submitted"] is auto_submit
     assert draft.status == (DraftStatus.PENDING if auto_submit else DraftStatus.DRAFT)
     assert (draft.id in await queue_ids(reviewer)) is auto_submit

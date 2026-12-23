@@ -1,8 +1,9 @@
 """Base agent class for DSPy-based agents."""
+
 import dspy
 from loguru import logger
 
-from src.config import get_settings
+from mentat_agents.config import get_settings
 
 settings = get_settings()
 
@@ -50,13 +51,18 @@ class BaseAgent:
 
     def _setup_lm(self):
         """Set up the language model based on provider."""
-        lm = build_lm(
+        self.lm = build_lm(
             provider=settings.default_provider,
             model=self.model,
             temperature=self.temperature,
             max_tokens=settings.max_tokens,
         )
-        dspy.configure(lm=lm)
+
+    def _chain_of_thought(self, signature: type[dspy.Signature]) -> dspy.ChainOfThought:
+        """Bind the model locally because DSPy global configuration is task-specific."""
+        predictor = dspy.ChainOfThought(signature)
+        predictor.set_lm(self.lm)
+        return predictor
 
     def run(self, *args, **kwargs):
         """Run the agent. Override in subclasses."""

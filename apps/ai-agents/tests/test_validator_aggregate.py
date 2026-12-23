@@ -1,8 +1,9 @@
 """Tests for ValidatorAgent._aggregate_results with hand-written answers (no LM, no network)."""
+
 import pytest
 
-from src.agents.validator import ValidatorAgent
-from src.types import ValidationResult
+from mentat_agents.agents.validator import ValidatorAgent
+from mentat_agents.types import ValidationResult
 
 
 @pytest.fixture

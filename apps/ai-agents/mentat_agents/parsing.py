@@ -5,6 +5,7 @@ scores, booleans and lists without raising, and return ``None`` when a value
 cannot be read, so callers can fail the check explicitly instead of guessing.
 They are pure functions: no LM calls and no network.
 """
+
 import json
 import re
 from typing import Any
