@@ -219,10 +219,10 @@ describe("Market Factory", () => {
 
       const tradeAmount = new anchor.BN(1_000_000_000); // 1 SOL
       const outcomeIndex = 0; // Buy "Yes"
-      const maxSlippageBps = 1000; // 10%
+      const minOut = new anchor.BN(1);
 
       const tx = await program.methods
-        .executeTrade(outcomeIndex, tradeAmount, true, maxSlippageBps)
+        .executeTrade(outcomeIndex, tradeAmount, true, minOut)
         .accounts({
           trader: trader.publicKey,
           market: marketPDA,
@@ -256,10 +256,16 @@ describe("Market Factory", () => {
 
       const sellAmount = sharesHeld.div(new anchor.BN(2)); // Sell half
       const outcomeIndex = 0;
-      const maxSlippageBps = 1000; // 10%
+      const pool = await program.account.liquidityPoolAccount.fetch(liquidityPoolPDA);
+      const reserve = pool.reserves[outcomeIndex];
+      const gross = sellAmount.mul(reserve).div(reserve.add(sellAmount));
+      const fee = gross.muln(tradingFeeBps).divn(10_000);
+      const minOut = gross.sub(fee);
+      const traderBefore = await provider.connection.getBalance(trader.publicKey);
+      const vaultBefore = await provider.connection.getBalance(feeVaultPDA);
 
       const tx = await program.methods
-        .executeTrade(outcomeIndex, sellAmount, false, maxSlippageBps)
+        .executeTrade(outcomeIndex, sellAmount, false, minOut)
         .accounts({
           trader: trader.publicKey,
           market: marketPDA,
@@ -273,15 +279,17 @@ describe("Market Factory", () => {
 
       console.log("Sell trade executed:", tx);
 
-      // Verify shares decreased
+      // The provider pays transaction fees, so the trader receives exactly the net payout.
+      assert.equal(await provider.connection.getBalance(trader.publicKey), traderBefore + minOut.toNumber());
+      assert.equal(await provider.connection.getBalance(feeVaultPDA), vaultBefore + fee.toNumber());
       const positionAfter = await program.account.positionAccount.fetch(positionPDA);
-      assert(positionAfter.shares[0].lt(sharesHeld));
+      assert(positionAfter.shares[0].eq(sharesHeld.sub(sellAmount)));
     });
 
     it("Rejects trade with zero amount", async () => {
       try {
         await program.methods
-          .executeTrade(0, new anchor.BN(0), true, 1000)
+          .executeTrade(0, new anchor.BN(0), true, new anchor.BN(1))
           .accounts({
             trader: trader.publicKey,
             market: marketPDA,
@@ -302,7 +310,7 @@ describe("Market Factory", () => {
     it("Rejects trade with invalid outcome", async () => {
       try {
         await program.methods
-          .executeTrade(99, new anchor.BN(1_000_000), true, 1000)
+          .executeTrade(99, new anchor.BN(1_000_000), true, new anchor.BN(1))
           .accounts({
             trader: trader.publicKey,
             market: marketPDA,
