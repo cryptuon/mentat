@@ -5,11 +5,12 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "node node_modules/typescript7/bin/tsc",
     "start": "node dist/index.js",
+    "test": "tsx --test tests/*.test.cjs",
     "lint": "eslint src --ext .ts",
     "format": "prettier --write \"src/**/*.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit"
   },
   "keywords": [
     "solana",
@@ -30,22 +31,23 @@
     "url": "https://github.com/cryptuon/mentat/issues"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "^0.31.0",
-    "@solana/web3.js": "^1.95.0",
-    "dotenv": "^16.4.5",
-    "pg": "^8.11.3",
-    "winston": "^3.11.0",
-    "zod": "^3.22.4"
+    "@coral-xyz/anchor": "^0.32.1",
+    "@solana/web3.js": "^3.2.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1",
+    "winston": "^3.19.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^20.11.0",
-    "@types/pg": "^8.10.9",
-    "@typescript-eslint/eslint-plugin": "^6.19.0",
-    "@typescript-eslint/parser": "^6.19.0",
-    "eslint": "^8.56.0",
-    "prettier": "^3.2.4",
-    "tsx": "^4.7.0",
-    "typescript": "^5.3.3"
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript7": "npm:typescript@^7.1.2"
   },
   "engines": {
     "node": ">=18.0.0"

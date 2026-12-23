@@ -1,10 +1,8 @@
 import {
   Connection,
   PublicKey,
-  LogsFilter,
   Context,
   Logs,
-  Commitment,
 } from '@solana/web3.js';
 import { createChildLogger } from '../logger';
 import { config } from '../config';
@@ -68,15 +66,11 @@ export class LogListener {
     programId: PublicKey,
     name: string
   ): Promise<void> {
-    // web3.js v1 accepts a program PublicKey here and subscribes with a
-    // `mentions` filter for it; an object literal is not a valid LogsFilter.
-    const filter: LogsFilter = programId;
-
     try {
       const subscriptionId = this.connection.onLogs(
-        filter,
+        programId,
         (logs: Logs, ctx: Context) => this.handleLogs(logs, ctx, programId, name),
-        config.solana.commitment as Commitment
+        config.solana.commitment
       );
 
       this.subscriptionIds.set(name, subscriptionId);
@@ -102,10 +96,16 @@ export class LogListener {
     programName: string
   ): Promise<void> {
     try {
+      // Web3 v3 reports bigint slots, but events and checkpoints store numbers.
+      const slot = Number(ctx.slot);
+      if (!Number.isSafeInteger(slot)) {
+        throw new RangeError(`Slot exceeds safe integer range: ${ctx.slot}`);
+      }
+
       logger.debug('Received logs', {
         program: programName,
         signature: logs.signature,
-        slot: ctx.slot,
+        slot,
       });
 
       // Skip if there was an error
@@ -122,7 +122,7 @@ export class LogListener {
         logs.logs,
         programId,
         logs.signature,
-        ctx.slot,
+        slot,
         null // Block time will be null for real-time logs
       );
 
@@ -148,14 +148,14 @@ export class LogListener {
       // Update indexer state
       await this.repository.updateIndexerState(
         programId.toBase58(),
-        ctx.slot,
+        slot,
         logs.signature
       );
 
       logger.info('Event processed successfully', {
         type: parsedEvent.type,
         signature: logs.signature,
-        slot: ctx.slot,
+        slot,
       });
     } catch (error) {
       logger.error('Failed to handle logs', {
