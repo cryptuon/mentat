@@ -132,6 +132,11 @@ aerich history
 
 ### Curator (`/api/v1/curator`)
 
+Curators cannot claim or review their own drafts. Only the assigned curator can approve,
+reject, or request changes. Unauthorized actions return HTTP 403 on individual drafts.
+Bulk operations report failures per draft. Each approval commits only if the market
+and its related records are created and linked successfully.
+
 - `GET /queue` - Get curator review queue (requires curator role)
 - `POST /{draft_id}/claim` - Claim draft for review
 - `POST /{draft_id}/approve` - Approve draft

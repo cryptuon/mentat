@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from tortoise.transactions import in_transaction
 
 from src.middleware.auth import get_current_curator
 from src.models.curation import CurationAction, CurationActionType, DraftStatus, MarketDraft
@@ -66,6 +67,17 @@ async def get_curator_queue(
     return results
 
 
+def ensure_not_creator(draft: MarketDraft, curator: User) -> None:
+    if draft.creator_id == curator.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cannot review your own draft")
+
+
+def ensure_can_review(draft: MarketDraft, curator: User) -> None:
+    ensure_not_creator(draft, curator)
+    if draft.assigned_curator_id != curator.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Draft is not assigned to you")
+
+
 @router.post("/{draft_id}/claim", response_model=DraftResponse)
 async def claim_draft(
     draft_id: UUID,
@@ -85,6 +97,8 @@ async def claim_draft(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Draft is not available for claiming",
         )
+
+    ensure_not_creator(draft, current_curator)
 
     # Assign to curator
     draft.assigned_curator = current_curator
@@ -111,55 +125,69 @@ async def approve_draft(
     Approve draft for deployment.
     Optionally deploy immediately to on-chain.
     """
-    draft = await MarketDraft.get_or_none(id=draft_id).prefetch_related("creator")
+    draft = await _approve_draft(draft_id, approval, current_curator)
+    return await build_draft_response_curator(draft, current_curator)
 
-    if not draft:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Draft not found",
+
+async def _approve_draft(
+    draft_id: UUID, approval: DraftApproveRequest, current_curator: User
+) -> MarketDraft:
+    async with in_transaction():
+        draft = (
+            await MarketDraft.select_for_update()
+            .get_or_none(id=draft_id)
+            .prefetch_related("creator")
         )
 
-    if draft.status != DraftStatus.IN_REVIEW:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Draft must be in review to approve",
-        )
+        if not draft:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Draft not found",
+            )
 
-    # Update draft
-    draft.status = DraftStatus.APPROVED
-    draft.approved_at = datetime.utcnow()
-    draft.reviewed_at = datetime.utcnow()
-    draft.curator_notes = approval.curator_notes
-    await draft.save()
+        if draft.status != DraftStatus.IN_REVIEW:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Draft must be in review to approve",
+            )
 
-    # Record action
-    await CurationAction.create(
-        draft=draft,
-        actor=current_curator,
-        action_type=CurationActionType.APPROVE,
-        comment=approval.curator_notes,
-    )
+        ensure_can_review(draft, current_curator)
 
-    # Create Market from draft
-    market = await create_market_from_draft(draft)
-
-    # Link market to draft
-    draft.market = market
-    await draft.save()
-
-    if approval.deploy_immediately:
-        # TODO: Trigger on-chain deployment
-        draft.status = DraftStatus.DEPLOYED
-        draft.deployed_at = datetime.utcnow()
+        # Update draft
+        draft.status = DraftStatus.APPROVED
+        draft.approved_at = datetime.utcnow()
+        draft.reviewed_at = datetime.utcnow()
+        draft.curator_notes = approval.curator_notes
         await draft.save()
 
+        # Record action
         await CurationAction.create(
             draft=draft,
             actor=current_curator,
-            action_type=CurationActionType.DEPLOY,
+            action_type=CurationActionType.APPROVE,
+            comment=approval.curator_notes,
         )
 
-    return await build_draft_response_curator(draft, current_curator)
+        # Create Market from draft
+        market = await create_market_from_draft(draft)
+
+        # Link market to draft
+        draft.market = market
+        await draft.save()
+
+        if approval.deploy_immediately:
+            # TODO: Trigger on-chain deployment
+            draft.status = DraftStatus.DEPLOYED
+            draft.deployed_at = datetime.utcnow()
+            await draft.save()
+
+            await CurationAction.create(
+                draft=draft,
+                actor=current_curator,
+                action_type=CurationActionType.DEPLOY,
+            )
+
+        return draft
 
 
 @router.post("/{draft_id}/request-changes", response_model=DraftResponse)
@@ -182,6 +210,8 @@ async def request_changes(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Draft must be in review to request changes",
         )
+
+    ensure_can_review(draft, current_curator)
 
     # Update draft
     draft.status = DraftStatus.CHANGES_REQUESTED
@@ -224,6 +254,8 @@ async def reject_draft(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Draft cannot be rejected in current state",
         )
+
+    ensure_can_review(draft, current_curator)
 
     # Update draft
     draft.status = DraftStatus.REJECTED
@@ -335,6 +367,7 @@ async def bulk_claim_drafts(
                 results["failed"].append({"id": str(draft_id), "reason": "Not available for claiming"})
                 continue
 
+            ensure_not_creator(draft, current_curator)
             draft.assigned_curator = current_curator
             draft.status = DraftStatus.IN_REVIEW
             await draft.save()
@@ -361,32 +394,10 @@ async def bulk_approve_drafts(
     """Approve multiple drafts for deployment."""
     results = {"success": [], "failed": []}
 
+    approval = DraftApproveRequest(curator_notes=curator_notes)
     for draft_id in draft_ids:
         try:
-            draft = await MarketDraft.get_or_none(id=draft_id).prefetch_related("creator")
-
-            if not draft or draft.status != DraftStatus.IN_REVIEW:
-                results["failed"].append({"id": str(draft_id), "reason": "Not in review status"})
-                continue
-
-            draft.status = DraftStatus.APPROVED
-            draft.approved_at = datetime.utcnow()
-            draft.reviewed_at = datetime.utcnow()
-            draft.curator_notes = curator_notes
-            await draft.save()
-
-            await CurationAction.create(
-                draft=draft,
-                actor=current_curator,
-                action_type=CurationActionType.APPROVE,
-                comment=curator_notes,
-            )
-
-            # Create market
-            market = await create_market_from_draft(draft)
-            draft.market = market
-            await draft.save()
-
+            await _approve_draft(draft_id, approval, current_curator)
             results["success"].append(str(draft_id))
         except Exception as e:
             results["failed"].append({"id": str(draft_id), "reason": str(e)})
@@ -411,6 +422,7 @@ async def bulk_reject_drafts(
                 results["failed"].append({"id": str(draft_id), "reason": "Cannot reject in current state"})
                 continue
 
+            ensure_can_review(draft, current_curator)
             draft.status = DraftStatus.REJECTED
             draft.curator_notes = reason or "Bulk rejected by curator"
             draft.reviewed_at = datetime.utcnow()
