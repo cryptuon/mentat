@@ -1,13 +1,15 @@
 """Agent orchestrator for managing market creation workflow."""
+
+import asyncio
 import uuid
 from typing import Any
 
 import httpx
 from loguru import logger
 
-from src.agents import DraftAgent, ScoutAgent, ValidatorAgent
-from src.config import get_settings
-from src.types import MarketDraftData, MarketTopic, ValidationResult
+from mentat_agents.agents import DraftAgent, ScoutAgent, ValidatorAgent
+from mentat_agents.config import get_settings
+from mentat_agents.types import MarketDraftData, MarketTopic, ValidationResult
 
 settings = get_settings()
 
@@ -70,7 +72,7 @@ class MarketCreationOrchestrator:
         try:
             # Step 1: Scout data sources
             logger.info(f"[{job_id}] Running scout agent...")
-            sources = self.scout.run(topic)
+            sources = await asyncio.to_thread(self.scout.run, topic)
 
             if not sources:
                 result["errors"].append("No suitable data sources found")
@@ -80,14 +82,16 @@ class MarketCreationOrchestrator:
 
             # Step 2: Generate draft
             logger.info(f"[{job_id}] Running draft agent...")
-            draft = self.draft.run(topic, sources=sources, deadline_days=deadline_days)
+            draft = await asyncio.to_thread(
+                self.draft.run, topic, sources=sources, deadline_days=deadline_days
+            )
             result["draft"] = draft.model_dump()
 
             logger.info(f"[{job_id}] Draft generated: {draft.question_text[:50]}...")
 
             # Step 3: Validate draft
             logger.info(f"[{job_id}] Running validator agent...")
-            validation = self.validator.run(draft)
+            validation = await asyncio.to_thread(self.validator.run, draft)
             result["validation"] = validation.model_dump()
 
             logger.info(
@@ -184,7 +188,7 @@ class MarketCreationOrchestrator:
         draft = MarketDraftData(**draft_data["draft_data"])
 
         # Run validation
-        validation = self.validator.run(draft)
+        validation = await asyncio.to_thread(self.validator.run, draft)
 
         logger.info(
             f"Draft {draft_id} validation: Valid={validation.is_valid}, "
@@ -213,27 +217,17 @@ class SyncOrchestrator:
         auto_submit: bool = False,
     ) -> dict[str, Any]:
         """Synchronous market creation."""
-        import asyncio
-
         return asyncio.run(
-            self._orchestrator.create_market_draft(
-                topic, user_id, deadline_days, auto_submit
-            )
+            self._orchestrator.create_market_draft(topic, user_id, deadline_days, auto_submit)
         )
 
     def validate_existing_draft(self, draft_id: str) -> ValidationResult:
         """Synchronous draft validation."""
-        import asyncio
-
         return asyncio.run(self._orchestrator.validate_existing_draft(draft_id))
 
 
 # Example usage
 if __name__ == "__main__":
-    import asyncio
-
-    from src.types import MarketTopic
-
     # Configure logging
     logger.add("orchestrator.log", rotation="10 MB")
 

@@ -111,7 +111,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv venv && uv pip install -r requirements.txt
-      - run: .venv/bin/ruff check src tests
+      - run: .venv/bin/ruff check mentat_agents tests
       - run: .venv/bin/pytest -q
 
   web:

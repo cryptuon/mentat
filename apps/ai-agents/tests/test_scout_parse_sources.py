@@ -1,9 +1,10 @@
 """Tests for ScoutAgent._parse_sources with hand-written model output (no LM, no network)."""
+
 import json
 
 import pytest
 
-from src.agents.scout import ScoutAgent
+from mentat_agents.agents.scout import ScoutAgent
 
 
 @pytest.fixture

@@ -1,4 +1,5 @@
 """Type definitions for AI agents."""
+
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -18,9 +19,7 @@ class DataSource(BaseModel):
     url: str = Field(..., description="Source URL or API endpoint")
     source_type: Literal["api", "webpage", "rss"] = "api"
     reliability_score: float = Field(0.8, ge=0, le=1, description="Reliability rating")
-    verification_method: str | None = Field(
-        None, description="How to verify data from this source"
-    )
+    verification_method: str | None = Field(None, description="How to verify data from this source")
     notes: str | None = Field(None, description="Additional notes about the source")
 
 

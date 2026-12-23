@@ -1,7 +1,8 @@
-"""Tests for the LLM output helpers in src.parsing (no LM, no network)."""
+"""Tests for the LLM output helpers in mentat_agents.parsing (no LM, no network)."""
+
 import pytest
 
-from src.parsing import parse_bool, parse_score, parse_str_list
+from mentat_agents.parsing import parse_bool, parse_score, parse_str_list
 
 
 @pytest.mark.parametrize(

@@ -1,13 +1,14 @@
 """Draft agent for generating prediction market questions and criteria."""
+
 import json
 from datetime import datetime, timedelta
 
 import dspy
 from loguru import logger
 
-from src.agents.base import BaseAgent
-from src.agents.scout import ScoutAgent
-from src.types import DataSource, MarketDraftData, MarketTopic
+from mentat_agents.agents.base import BaseAgent
+from mentat_agents.agents.scout import ScoutAgent
+from mentat_agents.types import DataSource, MarketDraftData, MarketTopic
 
 
 class MarketQuestionSignature(dspy.Signature):
@@ -36,12 +37,8 @@ class ResolutionCriteriaSignature(dspy.Signature):
     trigger_condition = dspy.OutputField(
         desc="Exact, verifiable condition for resolution (JSONPath query or specific phrase)"
     )
-    fallback_logic = dspy.OutputField(
-        desc="Fallback logic if primary source unavailable"
-    )
-    invalidation_clause = dspy.OutputField(
-        desc="Conditions that would force INVALID resolution"
-    )
+    fallback_logic = dspy.OutputField(desc="Fallback logic if primary source unavailable")
+    invalidation_clause = dspy.OutputField(desc="Conditions that would force INVALID resolution")
 
 
 class MarketRationaleSignature(dspy.Signature):
@@ -73,9 +70,9 @@ class DraftAgent(BaseAgent):
         self.scout = ScoutAgent()
 
         # DSPy modules
-        self.question_generator = dspy.ChainOfThought(MarketQuestionSignature)
-        self.criteria_generator = dspy.ChainOfThought(ResolutionCriteriaSignature)
-        self.rationale_generator = dspy.ChainOfThought(MarketRationaleSignature)
+        self.question_generator = self._chain_of_thought(MarketQuestionSignature)
+        self.criteria_generator = self._chain_of_thought(ResolutionCriteriaSignature)
+        self.rationale_generator = self._chain_of_thought(MarketRationaleSignature)
 
     def run(
         self,
@@ -113,9 +110,7 @@ class DraftAgent(BaseAgent):
         )
 
         # Step 4: Generate rationale
-        rationale = self._generate_rationale(
-            question_result["question"], criteria_result, sources
-        )
+        rationale = self._generate_rationale(question_result["question"], criteria_result, sources)
 
         # Step 5: Assemble complete draft
         draft = self._assemble_draft(
@@ -130,9 +125,7 @@ class DraftAgent(BaseAgent):
         logger.info(f"Draft complete: {draft.question_text[:50]}...")
         return draft
 
-    def _generate_question(
-        self, topic: MarketTopic, sources: list[DataSource]
-    ) -> dict:
+    def _generate_question(self, topic: MarketTopic, sources: list[DataSource]) -> dict:
         """Generate market question and outcomes."""
         sources_str = "\n".join(f"- {s.url} ({s.source_type})" for s in sources[:3])
 
@@ -146,7 +139,10 @@ class DraftAgent(BaseAgent):
         try:
             outcomes = json.loads(result.outcomes)
             if not isinstance(outcomes, list):
-                outcomes = [{"label": "YES", "payout_weight": 1.0}, {"label": "NO", "payout_weight": 0.0}]
+                outcomes = [
+                    {"label": "YES", "payout_weight": 1.0},
+                    {"label": "NO", "payout_weight": 0.0},
+                ]
         except json.JSONDecodeError:
             # Default to binary YES/NO
             outcomes = [
@@ -161,17 +157,13 @@ class DraftAgent(BaseAgent):
             "reasoning": result.reasoning,
         }
 
-    def _generate_criteria(
-        self, question: str, sources: list[DataSource], category: str
-    ) -> dict:
+    def _generate_criteria(self, question: str, sources: list[DataSource], category: str) -> dict:
         """Generate resolution criteria."""
         sources_str = "\n".join(
             f"- {s.url} (reliability: {s.reliability_score})" for s in sources[:3]
         )
 
-        result = self.criteria_generator(
-            question=question, sources=sources_str, category=category
-        )
+        result = self.criteria_generator(question=question, sources=sources_str, category=category)
 
         return {
             "trigger_condition": result.trigger_condition,
@@ -180,9 +172,7 @@ class DraftAgent(BaseAgent):
             "reasoning": result.reasoning,
         }
 
-    def _generate_rationale(
-        self, question: str, criteria: dict, sources: list[DataSource]
-    ) -> str:
+    def _generate_rationale(self, question: str, criteria: dict, sources: list[DataSource]) -> str:
         """Generate AI rationale explaining market design."""
         sources_str = "\n".join(f"- {s.url}: {s.notes or 'Verified source'}" for s in sources[:3])
 

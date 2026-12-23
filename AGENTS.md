@@ -28,7 +28,7 @@ uv venv && uv pip install -e ".[dev]"
 
 ```sh
 uv venv && uv pip install -r requirements.txt
-.venv/bin/ruff check src tests
+.venv/bin/ruff check mentat_agents tests
 .venv/bin/pytest -q             # offline; no API keys needed
 ```
 
@@ -46,7 +46,7 @@ npm run typecheck && npm run build   # indexer: tsc --noEmit, then tsc
 - `apps/solana-programs/programs/market-settlement/`: proof records, resolution, disputes, payouts. Same layout. `verify_proof` and `claim_payout` are placeholders today (see open `security` issues).
 - `apps/solana-programs/tests/`: Anchor TypeScript tests (need a local validator; not run in CI).
 - `apps/backend/src/`: FastAPI app (`main.py`), settings (`config.py`), Tortoise models, Pydantic schemas, routes in `api/v1/`, JWT helpers in `middleware/auth.py`. Tests in `apps/backend/tests/`.
-- `apps/ai-agents/src/`: Scout, Draft and Validator agents (`agents/`), the orchestrator, settings and shared types. Tests in `apps/ai-agents/tests/`.
+- `apps/ai-agents/mentat_agents/`: Scout, Draft and Validator agents (`agents/`), the orchestrator, settings and shared types. Tests in `apps/ai-agents/tests/`.
 - `apps/web/src/`: Vue 3 app. `services/api.ts` is the real backend client; `services/mockApi.ts` still backs several views. Program IDLs used by the web app are in `src/idl/`.
 - `apps/indexer/src/`: log listener, Anchor event parser, PostgreSQL repository and schema (`schema.sql`).
 - `apps/proof-service/`: planned zkTLS prover service; empty today.
@@ -56,7 +56,7 @@ npm run typecheck && npm run build   # indexer: tsc --noEmit, then tsc
 
 - Anchor programs: use checked arithmetic (`checked_*` with a program error), keep pure maths in small functions with `#[cfg(test)]` unit tests next to them, and validate every `AccountInfo` / `CHECK:` account explicitly (owner, PDA seeds, `has_one`).
 - Python: Ruff config lives in each `pyproject.toml`. Settings come from `pydantic-settings`; never hard-code secrets or keys, and keep `.env` files out of git (`.env.example` documents variables).
-- Both Python apps use a top-level package named `src`, so they cannot be imported into one process by name. Do not add more `sys.path` hacks; see the open issue about it.
+- Import the agents as `mentat_agents` and the backend as `src`. Do not modify `sys.path`.
 - Tests must not need network access, API keys, a database or a Solana validator unless they are explicitly marked and documented.
 - Keep GitHub Actions pinned by commit SHA, as in the existing workflow.
 

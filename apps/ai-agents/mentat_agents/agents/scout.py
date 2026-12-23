@@ -1,4 +1,5 @@
 """Scout agent for researching zkTLS-verifiable data sources."""
+
 import json
 import re
 
@@ -6,10 +7,10 @@ import dspy
 from loguru import logger
 from pydantic import ValidationError
 
-from src.agents.base import BaseAgent
-from src.config import get_settings
-from src.parsing import parse_score
-from src.types import DataSource, MarketTopic
+from mentat_agents.agents.base import BaseAgent
+from mentat_agents.config import get_settings
+from mentat_agents.parsing import parse_score
+from mentat_agents.types import DataSource, MarketTopic
 
 settings = get_settings()
 
@@ -43,7 +44,7 @@ class ScoutAgent(BaseAgent):
 
     def __init__(self):
         super().__init__()
-        self.researcher = dspy.ChainOfThought(SourceResearchSignature)
+        self.researcher = self._chain_of_thought(SourceResearchSignature)
 
     def run(self, topic: MarketTopic) -> list[DataSource]:
         """
@@ -71,7 +72,7 @@ class ScoutAgent(BaseAgent):
         sources = self._parse_sources(result.sources, result.reasoning)
 
         logger.info(f"Scout found {len(sources)} data sources")
-        return sources[:settings.scout_max_sources]
+        return sources[: settings.scout_max_sources]
 
     def _build_requirements(self, topic: MarketTopic) -> str:
         """Build requirements string for the LLM."""

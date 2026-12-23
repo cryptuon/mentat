@@ -1,11 +1,12 @@
 """Validator agent for quality and safety checks on market drafts."""
+
 import dspy
 from loguru import logger
 
-from src.agents.base import BaseAgent
-from src.config import get_settings
-from src.parsing import parse_bool, parse_score, parse_str_list
-from src.types import MarketDraftData, ValidationResult
+from mentat_agents.agents.base import BaseAgent
+from mentat_agents.config import get_settings
+from mentat_agents.parsing import parse_bool, parse_score, parse_str_list
+from mentat_agents.types import MarketDraftData, ValidationResult
 
 settings = get_settings()
 
@@ -66,9 +67,9 @@ class ValidatorAgent(BaseAgent):
         super().__init__()
 
         # DSPy modules for different check types
-        self.quality_checker = dspy.ChainOfThought(QualityCheckSignature)
-        self.safety_checker = dspy.ChainOfThought(SafetyCheckSignature)
-        self.compliance_checker = dspy.ChainOfThought(ComplianceCheckSignature)
+        self.quality_checker = self._chain_of_thought(QualityCheckSignature)
+        self.safety_checker = self._chain_of_thought(SafetyCheckSignature)
+        self.compliance_checker = self._chain_of_thought(ComplianceCheckSignature)
 
     def run(self, draft: MarketDraftData) -> ValidationResult:
         """
@@ -88,9 +89,7 @@ class ValidatorAgent(BaseAgent):
         compliance_result = self._check_compliance(draft)
 
         # Aggregate results
-        validation = self._aggregate_results(
-            quality_result, safety_result, compliance_result
-        )
+        validation = self._aggregate_results(quality_result, safety_result, compliance_result)
 
         logger.info(
             f"Validation complete - Quality: {validation.quality_score:.2f}, "
@@ -111,9 +110,7 @@ class ValidatorAgent(BaseAgent):
             f"Invalidation: {draft.invalidation_clause}"
         )
 
-        result = self.quality_checker(
-            question=draft.question_text, criteria=criteria_str
-        )
+        result = self.quality_checker(question=draft.question_text, criteria=criteria_str)
 
         return {
             "quality_score": result.quality_score,
@@ -172,13 +169,11 @@ class ValidatorAgent(BaseAgent):
             "reasoning": result.reasoning,
         }
 
-    def _aggregate_results(
-        self, quality: dict, safety: dict, compliance: dict
-    ) -> ValidationResult:
+    def _aggregate_results(self, quality: dict, safety: dict, compliance: dict) -> ValidationResult:
         """Aggregate all check results into final validation.
 
         The check dicts hold the model's answers as text. Scores, yes/no answers
-        and lists are read with the helpers in `src.parsing`. An answer that cannot
+        and lists are read with the helpers in `mentat_agents.parsing`. An answer that cannot
         be read fails its check with an explicit error instead of a default value.
         """
         errors: list[str] = []
@@ -255,7 +250,9 @@ class ValidatorAgent(BaseAgent):
         elif not compliant:
             feedback_parts.append("Market does not comply with standards")
 
-        feedback = "\n".join(feedback_parts) if feedback_parts else "Draft meets all validation criteria"
+        feedback = (
+            "\n".join(feedback_parts) if feedback_parts else "Draft meets all validation criteria"
+        )
 
         return ValidationResult(
             is_valid=is_valid,

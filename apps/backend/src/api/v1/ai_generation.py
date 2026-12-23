@@ -1,27 +1,16 @@
 """AI generation endpoints for market creation."""
-import sys
-from pathlib import Path
+
+import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from mentat_agents.orchestrator import MarketCreationOrchestrator
+from mentat_agents.types import MarketTopic as AIMarketTopic
 from pydantic import BaseModel
 
 from src.api.v1.drafts import mark_submitted
 from src.middleware.auth import get_current_user
 from src.models.curation import DraftStatus, MarketDraft
 from src.models.user import User
-
-# Add AI agents to path
-ai_agents_path = Path(__file__).parent.parent.parent.parent.parent / "ai-agents"
-if str(ai_agents_path) not in sys.path:
-    sys.path.insert(0, str(ai_agents_path))
-
-try:
-    from src.orchestrator import MarketCreationOrchestrator
-    from src.types import MarketTopic as AIMarketTopic
-except ImportError:
-    # AI agents not available
-    MarketCreationOrchestrator = None
-    AIMarketTopic = None
 
 router = APIRouter()
 
@@ -57,16 +46,7 @@ async def generate_draft(
     This endpoint orchestrates the Scout, Draft, and Validator agents
     to create a complete market specification.
     """
-    if MarketCreationOrchestrator is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI agents service not available",
-        )
-
     try:
-        # Create orchestrator
-        orchestrator = MarketCreationOrchestrator()
-
         # Convert request to AI topic
         topic = AIMarketTopic(
             category=request.topic.get("category", ""),
@@ -74,13 +54,16 @@ async def generate_draft(
             context=request.topic.get("context", ""),
         )
 
-        # Run agent pipeline
-        result = await orchestrator.create_market_draft(
-            topic=topic,
-            user_id=str(current_user.id),
-            deadline_days=request.deadline_days,
-            auto_submit=False,  # We'll handle submission separately
-        )
+        orchestrator = await asyncio.to_thread(MarketCreationOrchestrator)
+        try:
+            result = await orchestrator.create_market_draft(
+                topic=topic,
+                user_id=str(current_user.id),
+                deadline_days=request.deadline_days,
+                auto_submit=False,  # We'll handle submission separately
+            )
+        finally:
+            await orchestrator.close()
 
         # If successful and we have a draft, create it in the database
         if result["success"] and result["draft"]:
@@ -90,11 +73,17 @@ async def generate_draft(
                 ai_model_used=result.get("ai_model_used", "gpt-4-turbo-preview"),
                 ai_generation_metadata=result.get("ai_generation_metadata", {}),
                 status=DraftStatus.DRAFT,
-                quality_score=result["validation"]["quality_score"] if result["validation"] else None,
+                quality_score=result["validation"]["quality_score"]
+                if result["validation"]
+                else None,
                 safety_score=result["validation"]["safety_score"] if result["validation"] else None,
-                clarity_score=result["validation"]["clarity_score"] if result["validation"] else None,
+                clarity_score=result["validation"]["clarity_score"]
+                if result["validation"]
+                else None,
                 validation_errors=result["validation"]["errors"] if result["validation"] else [],
-                validation_warnings=result["validation"]["warnings"] if result["validation"] else [],
+                validation_warnings=result["validation"]["warnings"]
+                if result["validation"]
+                else [],
             )
 
             result["draft_id"] = str(draft.id)
@@ -102,8 +91,6 @@ async def generate_draft(
             result["submitted"] = (
                 await mark_submitted(draft, current_user) if request.auto_submit else False
             )
-
-        await orchestrator.close()
 
         return GenerateDraftResponse(**result)
 

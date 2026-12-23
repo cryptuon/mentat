@@ -19,22 +19,22 @@ test:
 	pytest tests/ -v
 
 test-scout:
-	python -m src.agents.scout
+	python -m mentat_agents.agents.scout
 
 test-draft:
-	python -m src.agents.draft
+	python -m mentat_agents.agents.draft
 
 test-validator:
-	python -m src.agents.validator
+	python -m mentat_agents.agents.validator
 
 test-orchestrator:
-	python -m src.orchestrator
+	python -m mentat_agents.orchestrator
 
 lint:
-	ruff check src/
+	ruff check mentat_agents/
 
 format:
-	ruff format src/
+	ruff format mentat_agents/
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
