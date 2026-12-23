@@ -33,6 +33,15 @@ pub struct InitializeMarket<'info> {
     )]
     pub liquidity_pool: Account<'info, LiquidityPoolAccount>,
 
+    #[account(
+        init,
+        payer = creator,
+        space = LPPositionAccount::LEN,
+        seeds = [LP_POSITION_SEED, liquidity_pool.key().as_ref(), creator.key().as_ref()],
+        bump
+    )]
+    pub lp_position: Account<'info, LPPositionAccount>,
+
     /// Fee vault PDA
     #[account(
         init,
@@ -105,8 +114,7 @@ pub fn handler(
     let pool = &mut ctx.accounts.liquidity_pool;
     pool.market = market.key();
 
-    // Initialize reserves with equal distribution
-    pool.reserves = initial_reserves(initial_liquidity, outcomes.len());
+    pool.reserves = split_deposit(initial_liquidity, outcomes.len())?;
 
     // The product of the reserves does not fit in a u128 for markets with
     // five or more outcomes, and no instruction reads or updates it, so the
@@ -118,6 +126,17 @@ pub fn handler(
     pool.fee_vault = ctx.accounts.fee_vault.key();
     pool.total_fees_collected = 0;
     pool.bump = ctx.bumps.liquidity_pool;
+
+    ctx.accounts.lp_position.set_inner(LPPositionAccount {
+        pool: pool.key(),
+        owner: market.creator,
+        lp_tokens: pool.lp_token_supply,
+        initial_investment: initial_liquidity,
+        fees_earned: 0,
+        created_at: current_time,
+        last_updated: current_time,
+        bump: ctx.bumps.lp_position,
+    });
 
     // Initialize fee vault
     let fee_vault = &mut ctx.accounts.fee_vault;
@@ -160,12 +179,17 @@ pub fn handler(
     Ok(())
 }
 
-/// Splits the initial liquidity evenly across the outcomes, rounding down.
-/// Any remainder (fewer than `num_outcomes` lamports) stays in the pool
-/// account without being assigned to an outcome.
-pub(crate) fn initial_reserves(initial_liquidity: u64, num_outcomes: usize) -> Vec<u64> {
-    let reserve_per_outcome = initial_liquidity / (num_outcomes as u64);
-    vec![reserve_per_outcome; num_outcomes]
+/// Credit the first outcome with any lamports left after the even split.
+pub(super) fn split_deposit(amount: u64, num_outcomes: usize) -> Result<Vec<u64>> {
+    let count = num_outcomes as u64;
+    let share = amount
+        .checked_div(count)
+        .ok_or(MarketError::DivisionByZero)?;
+    let mut reserves = vec![share; num_outcomes];
+    reserves[0] = share
+        .checked_add(amount % count)
+        .ok_or(MarketError::MathOverflow)?;
+    Ok(reserves)
 }
 
 #[cfg(test)]
@@ -176,34 +200,35 @@ mod tests {
 
     #[test]
     fn initial_reserves_two_outcomes_split_evenly() {
-        assert_eq!(initial_reserves(MIN_LIQUIDITY, 2), vec![500_000; 2]);
+        assert_eq!(split_deposit(MIN_LIQUIDITY, 2).unwrap(), vec![500_000; 2]);
     }
 
     #[test]
     fn initial_reserves_five_outcomes_with_ten_sol() {
         // Overflowed the old u128 product (about 0.25 SOL was the limit).
-        let reserves = initial_reserves(10 * LAMPORTS_PER_SOL, 5);
+        let reserves = split_deposit(10 * LAMPORTS_PER_SOL, 5).unwrap();
         assert_eq!(reserves, vec![2 * LAMPORTS_PER_SOL; 5]);
     }
 
     #[test]
     fn initial_reserves_ten_outcomes_with_min_liquidity() {
         // Overflowed the old u128 product even at MIN_LIQUIDITY.
-        let reserves = initial_reserves(MIN_LIQUIDITY, MAX_OUTCOMES as usize);
+        let reserves = split_deposit(MIN_LIQUIDITY, MAX_OUTCOMES as usize).unwrap();
         assert_eq!(reserves, vec![100_000; 10]);
     }
 
     #[test]
-    fn initial_reserves_rounds_down_and_never_exceeds_liquidity() {
-        let reserves = initial_reserves(1_000_003, 5);
-        assert_eq!(reserves, vec![200_000; 5]);
-        assert!(reserves.iter().sum::<u64>() <= 1_000_003);
+    fn initial_reserves_credits_remainder_to_first_outcome() {
+        let reserves = split_deposit(1_000_003, 5).unwrap();
+        assert_eq!(reserves, vec![200_003, 200_000, 200_000, 200_000, 200_000]);
+        assert_eq!(reserves.iter().sum::<u64>(), 1_000_003);
     }
 
     #[test]
     fn initial_reserves_handles_max_liquidity() {
-        let reserves = initial_reserves(u64::MAX, MAX_OUTCOMES as usize);
+        let reserves = split_deposit(u64::MAX, MAX_OUTCOMES as usize).unwrap();
         assert_eq!(reserves.len(), 10);
-        assert!(reserves.iter().all(|&r| r == u64::MAX / 10));
+        assert_eq!(reserves.iter().sum::<u64>(), u64::MAX);
+        assert!(reserves[1..].iter().all(|&r| r == u64::MAX / 10));
     }
 }

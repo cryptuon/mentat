@@ -126,7 +126,7 @@ pub enum MarketState {
 ### 1. Initialize Market
 **File:** `instructions/initialize_market.rs`
 
-Creates a new prediction market with initial liquidity.
+Creates a new prediction market with initial liquidity. The creator receives one LP token per deposited lamport in the writable `lp_position` PDA derived from `[b"lp_position", liquidity_pool, creator]`. The creator can withdraw through `remove_liquidity` like any other provider. Both initial and later deposits credit any division remainder to the first reserve.
 
 **Parameters:**
 - `market_id: u64` - Unique market identifier

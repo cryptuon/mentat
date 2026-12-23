@@ -61,25 +61,10 @@ pub fn handler(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
         .checked_sub(lp_tokens)
         .ok_or(MarketError::MathOverflow)?;
 
-    // Remove proportional amount from reserves
-    let amount_per_outcome = amount / (pool.reserves.len() as u64);
-    for reserve in pool.reserves.iter_mut() {
-        *reserve = reserve
-            .checked_sub(amount_per_outcome)
-            .ok_or(MarketError::InsufficientLiquidity)?;
-    }
+    debit_reserves(&mut pool.reserves, amount)?;
 
-    // Transfer lamports to provider
-    **ctx
-        .accounts
-        .liquidity_pool
-        .to_account_info()
-        .try_borrow_mut_lamports()? -= amount;
-    **ctx
-        .accounts
-        .provider
-        .to_account_info()
-        .try_borrow_mut_lamports()? += amount;
+    pool.sub_lamports(amount)?;
+    ctx.accounts.provider.add_lamports(amount)?;
 
     emit!(LiquidityRemoved {
         market: ctx.accounts.market.key(),
@@ -96,4 +81,44 @@ pub fn handler(ctx: Context<RemoveLiquidity>, lp_tokens: u64) -> Result<()> {
     );
 
     Ok(())
+}
+
+fn debit_reserves(reserves: &mut [u64], amount: u64) -> Result<()> {
+    let share = amount
+        .checked_div(reserves.len() as u64)
+        .ok_or(MarketError::DivisionByZero)?;
+    let mut remaining = amount;
+    // Keep the even split where possible, then take rounding and shortfalls
+    // from the first reserves with funds. Repeated burns can deplete reserve 0.
+    for limit in [share, u64::MAX] {
+        for reserve in reserves.iter_mut() {
+            let debit = (*reserve).min(limit).min(remaining);
+            *reserve = reserve
+                .checked_sub(debit)
+                .ok_or(MarketError::InsufficientLiquidity)?;
+            remaining = remaining
+                .checked_sub(debit)
+                .ok_or(MarketError::MathOverflow)?;
+            if remaining == 0 {
+                return Ok(());
+            }
+        }
+    }
+    err!(MarketError::InsufficientLiquidity)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repeated_withdrawals_debit_exact_amount_even_if_first_reserve_runs_out() {
+        let mut reserves = [4, 3, 3];
+        debit_reserves(&mut reserves, 5).unwrap();
+        assert_eq!(reserves, [1, 2, 2]);
+        debit_reserves(&mut reserves, 2).unwrap();
+        assert_eq!(reserves, [0, 1, 2]);
+        debit_reserves(&mut reserves, 3).unwrap();
+        assert_eq!(reserves, [0, 0, 0]);
+    }
 }
