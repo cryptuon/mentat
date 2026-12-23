@@ -126,7 +126,7 @@ pub fn handler(
         // Transfer lamports from trader to pool
         transfer(
             CpiContext::new(
-                ctx.accounts.system_program.to_account_info(),
+                ctx.accounts.system_program.key(),
                 Transfer {
                     from: ctx.accounts.trader.to_account_info(),
                     to: pool.to_account_info(),
@@ -196,7 +196,7 @@ pub fn handler(
     if fee > 0 {
         transfer(
             CpiContext::new(
-                ctx.accounts.system_program.to_account_info(),
+                ctx.accounts.system_program.key(),
                 Transfer {
                     from: ctx.accounts.trader.to_account_info(),
                     to: fee_vault.to_account_info(),

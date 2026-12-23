@@ -13,17 +13,17 @@ pub struct ClaimPayout<'info> {
 
     /// Market account
     /// CHECK: Validated against resolution.market
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Position account from market-factory program
     /// CHECK: We read shares for winning outcome
     #[account(mut)]
-    pub position: AccountInfo<'info>,
+    pub position: UncheckedAccount<'info>,
 
     /// Liquidity pool from market-factory program
     /// CHECK: We transfer lamports from pool
     #[account(mut)]
-    pub liquidity_pool: AccountInfo<'info>,
+    pub liquidity_pool: UncheckedAccount<'info>,
 
     /// Resolution account
     #[account(

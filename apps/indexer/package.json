@@ -30,7 +30,7 @@
     "url": "https://github.com/cryptuon/mentat/issues"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "^0.31.0",
+    "@anchor-lang/core": "1.2.2",
     "@solana/web3.js": "^1.95.0",
     "dotenv": "^16.4.5",
     "pg": "^8.11.3",

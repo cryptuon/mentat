@@ -1,4 +1,4 @@
-import { BorshCoder, Event, EventParser } from '@coral-xyz/anchor';
+import { BorshCoder, Event, EventParser } from '@anchor-lang/core';
 import { PublicKey } from '@solana/web3.js';
 import { createChildLogger } from '../logger';
 import { EventType, ParsedEvent } from '../types/events';

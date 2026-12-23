@@ -15,7 +15,7 @@ pub struct OpenDispute<'info> {
 
     /// Market account
     /// CHECK: Validated against resolution.market
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Resolution account
     #[account(
@@ -43,7 +43,7 @@ pub struct OpenDispute<'info> {
         seeds = [b"dispute_vault", market.key().as_ref()],
         bump,
     )]
-    pub dispute_vault: AccountInfo<'info>,
+    pub dispute_vault: UncheckedAccount<'info>,
 
     pub system_program: Program<'info, System>,
 }
@@ -94,7 +94,7 @@ pub fn handler(ctx: Context<OpenDispute>, reason: String, stake_amount: u64) -> 
     // Transfer dispute stake to vault
     transfer(
         CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.system_program.key(),
             Transfer {
                 from: ctx.accounts.disputer.to_account_info(),
                 to: ctx.accounts.dispute_vault.to_account_info(),

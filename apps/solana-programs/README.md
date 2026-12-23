@@ -24,9 +24,9 @@ Resolves markets and distributes payouts.
 
 ## Prerequisites
 
-- **Rust** 1.75+
-- **Solana CLI** 1.18+
-- **Anchor** 0.30+
+- **Rust** stable
+- **Solana CLI** 4.5.2 and **cargo-build-sbf** 4.5.0
+- **Anchor** 1.2.2
 
 ## Installation
 
@@ -37,24 +37,21 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ### Install Solana CLI
 ```bash
-sh -c "$(curl -sSfL https://release.solana.com/stable/install)"
+sh -c "$(curl -sSfL https://release.anza.xyz/v4.5.2/install)"
+cargo install --locked cargo-build-sbf --version 4.5.0
 ```
 
 ### Install Anchor
 ```bash
-cargo install --git https://github.com/coral-xyz/anchor avm --locked --force
-avm install latest
-avm use latest
+cargo install --locked anchor-cli --version 1.2.2
 ```
 
 ## Setup
 
 ```bash
-# Initialize Anchor workspace
-anchor init mentat-programs
-
-# Build programs
-anchor build
+# Build SBPFv3 artifacts from a clean checkout without deployment keys
+anchor build --ignore-keys --arch v3 --tools-version v1.57
+cargo test
 
 # Run tests
 anchor test

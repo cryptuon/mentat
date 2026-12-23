@@ -129,7 +129,7 @@ pub fn handler(
     // Transfer initial liquidity from creator to pool
     transfer(
         CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.system_program.key(),
             Transfer {
                 from: ctx.accounts.creator.to_account_info(),
                 to: ctx.accounts.liquidity_pool.to_account_info(),

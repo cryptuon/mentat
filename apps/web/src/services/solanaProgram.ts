@@ -1,5 +1,5 @@
 import { Connection, PublicKey, Transaction, TransactionInstruction, SystemProgram } from '@solana/web3.js';
-import { Program, AnchorProvider, BN, type Idl } from '@coral-xyz/anchor';
+import { Program, AnchorProvider, BN, type Idl } from '@anchor-lang/core';
 import type {
   Market,
   TradeParams,

@@ -1,16 +1,24 @@
-import * as anchor from "@coral-xyz/anchor";
-import { Program } from "@coral-xyz/anchor";
-import { MentatPrograms } from "../target/types/mentat_programs";
+import { BorshCoder, type Idl } from "@anchor-lang/core";
+import { assert } from "chai";
+import { readFileSync } from "node:fs";
 
-describe("mentat-programs", () => {
-  // Configure the client to use the local cluster.
-  anchor.setProvider(anchor.AnchorProvider.env());
+function webIdl(name: string): Idl {
+  return JSON.parse(readFileSync(`../web/src/idl/${name}.json`, "utf8"));
+}
 
-  const program = anchor.workspace.mentatPrograms as Program<MentatPrograms>;
-
-  it("Is initialized!", async () => {
-    // Add your test here.
-    const tx = await program.methods.initialize().rpc();
-    console.log("Your transaction signature", tx);
+describe("Anchor client", () => {
+  it("encodes instructions for distinct factory and settlement programs", () => {
+    const factory = webIdl("market_factory");
+    const settlement = webIdl("market_settlement");
+    assert.notEqual(factory.address, settlement.address);
+    for (const [idl, name] of [
+      [factory, "update_market_state"],
+      [settlement, "resolve_market"],
+    ] as const) {
+      const coder = new BorshCoder(idl);
+      const ix = idl.instructions.find((ix) => ix.name === name)!;
+      const data = coder.instruction.encode(name, { [ix.args[0].name]: 1 });
+      assert.deepEqual([...data], [...ix.discriminator, 1]);
+    }
   });
 });

@@ -1,10 +1,11 @@
 {
-  "address": "3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va",
+  "address": "mktRU9S5U6cKzX6dvKeyUgm8g8VPRZxuzizfNX18cR1",
   "metadata": {
     "name": "market_settlement",
     "version": "0.1.0",
     "spec": "0.1.0",
-    "description": "Market Settlement and Resolution Program"
+    "description": "Market settlement and resolution program for Mentat Protocol",
+    "repository": "https://github.com/cryptuon/mentat"
   },
   "instructions": [
     {

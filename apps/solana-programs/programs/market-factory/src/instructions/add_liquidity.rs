@@ -101,7 +101,7 @@ pub fn handler(ctx: Context<AddLiquidity>, amount: u64) -> Result<()> {
     // Transfer lamports to pool
     transfer(
         CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
+            ctx.accounts.system_program.key(),
             Transfer {
                 from: ctx.accounts.provider.to_account_info(),
                 to: ctx.accounts.liquidity_pool.to_account_info(),

@@ -4,26 +4,26 @@ use anchor_lang::prelude::*;
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, Debug)]
 pub enum ProofStatus {
     /// Proof submitted, pending verification
-    Pending = 0,
+    Pending,
     /// Proof verified as valid
-    Verified = 1,
+    Verified,
     /// Proof rejected as invalid
-    Rejected = 2,
+    Rejected,
     /// Proof under dispute
-    Disputed = 3,
+    Disputed,
 }
 
 /// Dispute resolution status
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, Debug)]
 pub enum DisputeStatus {
     /// Dispute opened, awaiting resolution
-    Open = 0,
+    Open,
     /// Dispute resolved in favor of original resolution
-    ResolvedOriginal = 1,
+    ResolvedOriginal,
     /// Dispute resolved with new outcome
-    ResolvedChanged = 2,
+    ResolvedChanged,
     /// Dispute rejected
-    Rejected = 3,
+    Rejected,
 }
 
 /// Proof submission account
@@ -226,4 +226,38 @@ impl PayoutClaimAccount {
         8 + // shares_used
         8 + // claimed_at
         1; // bump
+}
+
+#[test]
+fn proof_status_wire_tags() {
+    for (tag, value) in [
+        ProofStatus::Pending,
+        ProofStatus::Verified,
+        ProofStatus::Rejected,
+        ProofStatus::Disputed,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bytes = [tag as u8];
+        assert_eq!(borsh::to_vec(&value).unwrap(), bytes);
+        assert_eq!(ProofStatus::try_from_slice(&bytes).unwrap(), value);
+    }
+}
+
+#[test]
+fn dispute_status_wire_tags() {
+    for (tag, value) in [
+        DisputeStatus::Open,
+        DisputeStatus::ResolvedOriginal,
+        DisputeStatus::ResolvedChanged,
+        DisputeStatus::Rejected,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bytes = [tag as u8];
+        assert_eq!(borsh::to_vec(&value).unwrap(), bytes);
+        assert_eq!(DisputeStatus::try_from_slice(&bytes).unwrap(), value);
+    }
 }

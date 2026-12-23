@@ -1,5 +1,5 @@
-import * as anchor from "@coral-xyz/anchor";
-import { Program } from "@coral-xyz/anchor";
+import * as anchor from "@anchor-lang/core";
+import { Program } from "@anchor-lang/core";
 import { MarketFactory } from "../target/types/market_factory";
 import { PublicKey, SystemProgram, Keypair } from "@solana/web3.js";
 import { assert } from "chai";
@@ -64,7 +64,7 @@ describe("Market Factory", () => {
           resolutionDeadline,
           initialLiquidity
         )
-        .accounts({
+        .accountsStrict({
           creator: creator.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -118,7 +118,7 @@ describe("Market Factory", () => {
             resolutionDeadline,
             initialLiquidity
           )
-          .accounts({
+          .accountsStrict({
             creator: creator.publicKey,
             market: invalidMarketPDA,
             liquidityPool: invalidPoolPDA,
@@ -152,7 +152,7 @@ describe("Market Factory", () => {
 
       const tx = await program.methods
         .addLiquidity(liquidityAmount)
-        .accounts({
+        .accountsStrict({
           provider: creator.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -179,7 +179,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .addLiquidity(tooSmallAmount)
-          .accounts({
+          .accountsStrict({
             provider: creator.publicKey,
             market: marketPDA,
             liquidityPool: liquidityPoolPDA,
@@ -223,7 +223,7 @@ describe("Market Factory", () => {
 
       const tx = await program.methods
         .executeTrade(outcomeIndex, tradeAmount, true, maxSlippageBps)
-        .accounts({
+        .accountsStrict({
           trader: trader.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -260,7 +260,7 @@ describe("Market Factory", () => {
 
       const tx = await program.methods
         .executeTrade(outcomeIndex, sellAmount, false, maxSlippageBps)
-        .accounts({
+        .accountsStrict({
           trader: trader.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -282,7 +282,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .executeTrade(0, new anchor.BN(0), true, 1000)
-          .accounts({
+          .accountsStrict({
             trader: trader.publicKey,
             market: marketPDA,
             liquidityPool: liquidityPoolPDA,
@@ -303,7 +303,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .executeTrade(99, new anchor.BN(1_000_000), true, 1000)
-          .accounts({
+          .accountsStrict({
             trader: trader.publicKey,
             market: marketPDA,
             liquidityPool: liquidityPoolPDA,
@@ -331,7 +331,7 @@ describe("Market Factory", () => {
 
       const tx = await program.methods
         .removeLiquidity(lpTokensToRemove)
-        .accounts({
+        .accountsStrict({
           provider: creator.publicKey,
           market: marketPDA,
           liquidityPool: liquidityPoolPDA,
@@ -358,7 +358,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .removeLiquidity(tooManyTokens)
-          .accounts({
+          .accountsStrict({
             provider: creator.publicKey,
             market: marketPDA,
             liquidityPool: liquidityPoolPDA,
@@ -378,7 +378,7 @@ describe("Market Factory", () => {
     it("Allows creator to freeze market", async () => {
       const tx = await program.methods
         .updateMarketState(2) // Frozen state
-        .accounts({
+        .accountsStrict({
           authority: creator.publicKey,
           market: marketPDA,
         })
@@ -403,7 +403,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .updateMarketState(1) // Try to activate
-          .accounts({
+          .accountsStrict({
             authority: nonCreator.publicKey,
             market: marketPDA,
           })
@@ -419,7 +419,7 @@ describe("Market Factory", () => {
     it("Allows creator to reactivate market", async () => {
       const tx = await program.methods
         .updateMarketState(1) // Active state
-        .accounts({
+        .accountsStrict({
           authority: creator.publicKey,
           market: marketPDA,
         })
@@ -437,7 +437,7 @@ describe("Market Factory", () => {
       try {
         await program.methods
           .closeMarket()
-          .accounts({
+          .accountsStrict({
             creator: creator.publicKey,
             market: marketPDA,
             liquidityPool: liquidityPoolPDA,

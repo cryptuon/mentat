@@ -14,7 +14,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test                      # host unit tests (no validator needed)
 ```
 
-CI does not run `anchor build` or `anchor test` (no Solana toolchain in CI yet). If you have Anchor and the Solana CLI installed, `anchor build` and `anchor test` against a local validator are the next level of checking; never deploy anywhere except localnet or devnet, and never use a funded wallet.
+CI also runs `anchor build --ignore-keys --arch v3 --tools-version v1.57` and checks both SBPFv3 artifacts. Run `anchor test` only against a local validator; never deploy anywhere except localnet or devnet, and never use a funded wallet.
 
 `apps/backend` (Python 3.12, uv):
 

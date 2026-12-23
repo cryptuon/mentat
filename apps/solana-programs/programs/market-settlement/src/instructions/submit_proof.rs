@@ -14,7 +14,7 @@ pub struct SubmitProof<'info> {
 
     /// Market account (from market-factory program)
     /// CHECK: We only read market state, validated by market program
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Resolution account for this market
     #[account(

@@ -20,12 +20,12 @@ pub struct ResolveMarket<'info> {
     /// Market account from market-factory program
     /// CHECK: CPI call will validate this
     #[account(mut)]
-    pub market: AccountInfo<'info>,
+    pub market: UncheckedAccount<'info>,
 
     /// Liquidity pool from market-factory program
     /// CHECK: Validated by market program
     #[account(mut)]
-    pub liquidity_pool: AccountInfo<'info>,
+    pub liquidity_pool: UncheckedAccount<'info>,
 
     /// Resolution account
     #[account(
