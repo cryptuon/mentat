@@ -1,5 +1,6 @@
 """Authentication endpoints for web and mobile clients."""
 from datetime import datetime, timedelta
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -11,10 +12,25 @@ from src.middleware.auth import (
     verify_password,
 )
 from src.models.user import User
-from src.schemas.user import TokenResponse, UserCreate, UserLogin, UserResponse, UserUpdate
+from src.schemas.user import (
+    TokenResponse,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+    UserUpdate,
+    WalletChallengeRequest,
+    WalletChallengeResponse,
+)
+from src.wallet_auth import ChallengeStore, RedisChallengeStore, issue_wallet_challenge
 
 router = APIRouter()
 settings = get_settings()
+
+
+@lru_cache
+def get_challenge_store() -> ChallengeStore:
+    """Return the shared challenge store (overridden in tests)."""
+    return RedisChallengeStore(settings.redis_url)
 
 
 def ensure_unverified_wallet_login_allowed(app_settings) -> None:
@@ -31,6 +47,28 @@ def ensure_unverified_wallet_login_allowed(app_settings) -> None:
                 "implemented yet. Use email and password."
             ),
         )
+
+
+@router.post("/challenge", response_model=WalletChallengeResponse)
+async def create_wallet_challenge(
+    payload: WalletChallengeRequest,
+    store: ChallengeStore = Depends(get_challenge_store),
+):
+    """Issue a short-lived sign-in challenge for a Solana wallet."""
+    challenge = await issue_wallet_challenge(
+        payload.wallet_address,
+        store=store,
+        domain=settings.wallet_challenge_domain,
+        ttl_seconds=settings.wallet_challenge_ttl_seconds,
+    )
+    return WalletChallengeResponse(
+        wallet_address=challenge.wallet_address,
+        nonce=challenge.nonce,
+        domain=challenge.domain,
+        message=challenge.message,
+        issued_at=challenge.issued_at,
+        expires_at=challenge.expires_at,
+    )
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

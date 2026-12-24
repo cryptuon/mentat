@@ -24,6 +24,23 @@ class UserLogin(BaseModel):
     signature: str | None = None  # For wallet-based auth
 
 
+class WalletChallengeRequest(BaseModel):
+    """Schema for requesting a wallet sign-in challenge."""
+
+    wallet_address: str = Field(..., min_length=32, max_length=44)
+
+
+class WalletChallengeResponse(BaseModel):
+    """Short-lived challenge message for wallet authentication."""
+
+    wallet_address: str
+    nonce: str
+    domain: str
+    message: str
+    issued_at: datetime
+    expires_at: datetime
+
+
 class UserUpdate(BaseModel):
     """Schema for updating user profile."""
 
