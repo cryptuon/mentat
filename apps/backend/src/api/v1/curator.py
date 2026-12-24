@@ -1,5 +1,5 @@
 """Curator console endpoints for market review and approval."""
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -551,56 +551,86 @@ def calculate_draft_changes(old_data: dict, new_data: dict) -> list[dict]:
     return changes
 
 
+def _parse_iso_datetime(value) -> datetime | None:
+    """Parse an ISO 8601 timestamp into a timezone-aware datetime."""
+    if not value:
+        return None
+    parsed = (
+        value
+        if isinstance(value, datetime)
+        else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    )
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def market_fields_from_draft(data: dict) -> tuple[dict, list[dict], list[dict]]:
+    """Map draft_data to Market kwargs, outcome kwargs and resolution source kwargs."""
+    outcomes_data = data.get("outcomes") or []
+    outcome_count = len(outcomes_data)
+    probability = 100.0 / outcome_count if outcome_count else 0.0
+    price = 1.0 / outcome_count if outcome_count else 0.0
+    outcomes = []
+    for index, outcome in enumerate(outcomes_data):
+        display_order = outcome.get("display_order")
+        outcomes.append(
+            {
+                "label": outcome.get("label"),
+                "payout_weight": outcome.get("payout_weight", 1.0),
+                "display_order": index if display_order is None else display_order,
+                "current_probability": probability,
+                "current_price": price,
+            }
+        )
+
+    sources = [
+        {
+            "source_url": source.get("source_url"),
+            "source_type": source.get("source_type", "api"),
+            "priority": source.get("priority", 0),
+            "expected_data_pattern": source.get("expected_data_pattern"),
+            "min_confirmations": source.get("min_confirmations", 1),
+        }
+        for source in data.get("resolution_sources") or []
+    ]
+
+    market_fields = {
+        "question_text": data.get("question_text"),
+        "summary": data.get("summary"),
+        "ai_rationale": data.get("ai_rationale"),
+        "topic_tags": data.get("topic_tags", []),
+        "external_links": data.get("external_links", []),
+        "primary_sources": data.get("primary_sources", []),
+        "trigger_condition": data.get("trigger_condition"),
+        "fallback_logic": data.get("fallback_logic"),
+        "invalidation_clause": data.get("invalidation_clause"),
+        "creator_stake": data.get("creator_stake", 0),
+        "trading_fee_bps": data.get("trading_fee_bps", 200),
+        "settlement_fee_bps": data.get("settlement_fee_bps", 100),
+        "proof_bounty": data.get("proof_bounty", 0),
+        "dispute_bond_minimum": data.get("dispute_bond_minimum", 0),
+        "fee_split_lp_bps": data.get("fee_split_lp_bps", 100),
+        "fee_split_creator_bps": data.get("fee_split_creator_bps", 50),
+        "fee_split_treasury_bps": data.get("fee_split_treasury_bps", 50),
+        "dispute_window_hours": data.get("dispute_window_hours", 72),
+        "open_at": _parse_iso_datetime(data.get("proposed_open")),
+        "resolution_deadline": _parse_iso_datetime(data.get("resolution_deadline")),
+        "state": MarketState.PENDING_LAUNCH,
+    }
+    return market_fields, outcomes, sources
+
+
 async def create_market_from_draft(draft: MarketDraft) -> Market:
     """Helper to create Market entity from approved draft."""
-    data = draft.draft_data
+    market_fields, outcomes, sources = market_fields_from_draft(draft.draft_data)
 
-    # Create market
-    market = await Market.create(
-        creator=draft.creator,
-        question_text=data.get("question_text"),
-        summary=data.get("summary"),
-        ai_rationale=data.get("ai_rationale"),
-        topic_tags=data.get("topic_tags", []),
-        external_links=data.get("external_links", []),
-        primary_sources=data.get("primary_sources", []),
-        trigger_condition=data.get("trigger_condition"),
-        fallback_logic=data.get("fallback_logic"),
-        invalidation_clause=data.get("invalidation_clause"),
-        creator_stake=data.get("creator_stake", 0),
-        trading_fee_bps=data.get("trading_fee_bps", 200),
-        settlement_fee_bps=data.get("settlement_fee_bps", 100),
-        proof_bounty=data.get("proof_bounty", 0),
-        dispute_bond_minimum=data.get("dispute_bond_minimum", 0),
-        fee_split_lp_bps=data.get("fee_split_lp_bps", 100),
-        fee_split_creator_bps=data.get("fee_split_creator_bps", 50),
-        fee_split_treasury_bps=data.get("fee_split_treasury_bps", 50),
-        dispute_window_hours=data.get("dispute_window_hours", 72),
-        state=MarketState.PENDING_LAUNCH,
-    )
+    market = await Market.create(creator=draft.creator, **market_fields)
 
-    # Create outcomes
-    outcomes_data = data.get("outcomes", [])
-    for outcome_data in outcomes_data:
-        await MarketOutcome.create(
-            market=market,
-            label=outcome_data.get("label"),
-            payout_weight=outcome_data.get("payout_weight", 1.0),
-            display_order=outcome_data.get("display_order", 0),
-            current_probability=50.0,  # Default 50/50
-            current_price=0.5,
-        )
+    for outcome in outcomes:
+        await MarketOutcome.create(market=market, **outcome)
 
-    # Create resolution sources
-    sources_data = data.get("resolution_sources", [])
-    for source_data in sources_data:
-        await MarketResolutionSource.create(
-            market=market,
-            source_url=source_data.get("source_url"),
-            source_type=source_data.get("source_type", "api"),
-            priority=source_data.get("priority", 0),
-            expected_data_pattern=source_data.get("expected_data_pattern"),
-            min_confirmations=source_data.get("min_confirmations", 1),
-        )
+    for source in sources:
+        await MarketResolutionSource.create(market=market, **source)
 
     return market
