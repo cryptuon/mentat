@@ -26,9 +26,7 @@ class Settings(BaseSettings):
     # AI Services
     openai_api_key: str = Field(default="")
     anthropic_api_key: str = Field(default="")
-    # Check the provider's current model list before changing the default:
-    # https://developers.openai.com/api/docs/models
-    default_model: str = "gpt-6.2-sol"
+    default_model: str = "gpt-4-turbo-preview"
     default_provider: Literal["openai", "anthropic"] = "openai"
 
     # Model configuration
