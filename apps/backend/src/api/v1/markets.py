@@ -1,4 +1,5 @@
 """Market endpoints for discovery, detail, and management."""
+
 from typing import Literal
 from uuid import UUID
 
@@ -8,7 +9,12 @@ from tortoise.expressions import Q
 from src.middleware.auth import get_optional_user
 from src.models.market import Market, MarketState
 from src.models.user import User
-from src.schemas.market import MarketDetailResponse, MarketListResponse
+from src.schemas.market import (
+    MarketDetailResponse,
+    MarketListResponse,
+    MarketOutcomeResponse,
+    ResolutionSourceResponse,
+)
 
 router = APIRouter()
 
@@ -17,6 +23,25 @@ router = APIRouter()
 MarketSortField = Literal[
     "created_at", "resolution_deadline", "total_volume", "total_liquidity", "unique_traders"
 ]
+
+
+def _market_to_list_response(market: Market) -> MarketListResponse:
+    """Serialize a market for list views from its prefetched outcomes and creator."""
+    return MarketListResponse(
+        id=market.id,
+        market_id=market.market_id,
+        question_text=market.question_text,
+        summary=market.summary,
+        topic_tags=market.topic_tags,
+        state=market.state,
+        outcomes=[MarketOutcomeResponse.model_validate(outcome) for outcome in market.outcomes],
+        total_volume=float(market.total_volume),
+        total_liquidity=float(market.total_liquidity),
+        unique_traders=market.unique_traders,
+        created_at=market.created_at,
+        resolution_deadline=market.resolution_deadline,
+        creator_wallet=market.creator.wallet_address,
+    )
 
 
 @router.get("/", response_model=list[MarketListResponse])
@@ -60,41 +85,8 @@ async def list_markets(
     # Paginate
     markets = await query.limit(limit).offset(offset).prefetch_related("outcomes", "creator")
 
-    # Build response
-    results = []
-    for market in markets:
-        outcomes = await market.outcomes.all()
-        outcome_responses = [
-            {
-                "id": outcome.id,
-                "label": outcome.label,
-                "payout_weight": float(outcome.payout_weight),
-                "current_probability": float(outcome.current_probability),
-                "current_price": float(outcome.current_price),
-                "display_order": outcome.display_order,
-            }
-            for outcome in outcomes
-        ]
-
-        results.append(
-            MarketListResponse(
-                id=market.id,
-                market_id=market.market_id,
-                question_text=market.question_text,
-                summary=market.summary,
-                topic_tags=market.topic_tags,
-                state=market.state,
-                outcomes=outcome_responses,
-                total_volume=float(market.total_volume),
-                total_liquidity=float(market.total_liquidity),
-                unique_traders=market.unique_traders,
-                created_at=market.created_at,
-                resolution_deadline=market.resolution_deadline,
-                creator_wallet=market.creator.wallet_address,
-            )
-        )
-
-    return results
+    # Build responses from the prefetched relations (no per-market queries).
+    return [_market_to_list_response(market) for market in markets]
 
 
 @router.get("/{market_id}", response_model=MarketDetailResponse)
@@ -116,32 +108,13 @@ async def get_market(
             detail="Market not found",
         )
 
-    # Fetch related data
-    outcomes = await market.outcomes.all().order_by("display_order")
-    resolution_sources = await market.resolution_sources.all().order_by("priority")
-
+    # The prefetched relations already arrive in the model's default display/priority
+    # order; consuming them avoids issuing the same queries again.
     outcome_responses = [
-        {
-            "id": outcome.id,
-            "label": outcome.label,
-            "payout_weight": float(outcome.payout_weight),
-            "current_probability": float(outcome.current_probability),
-            "current_price": float(outcome.current_price),
-            "display_order": outcome.display_order,
-        }
-        for outcome in outcomes
+        MarketOutcomeResponse.model_validate(outcome) for outcome in market.outcomes
     ]
-
     source_responses = [
-        {
-            "id": source.id,
-            "source_url": source.source_url,
-            "source_type": source.source_type,
-            "priority": source.priority,
-            "expected_data_pattern": source.expected_data_pattern,
-            "min_confirmations": source.min_confirmations,
-        }
-        for source in resolution_sources
+        ResolutionSourceResponse.model_validate(source) for source in market.resolution_sources
     ]
 
     return MarketDetailResponse(
@@ -207,38 +180,5 @@ async def get_user_markets(
         .prefetch_related("outcomes", "creator")
     )
 
-    # Build response (same as list_markets)
-    results = []
-    for market in markets:
-        outcomes = await market.outcomes.all()
-        outcome_responses = [
-            {
-                "id": outcome.id,
-                "label": outcome.label,
-                "payout_weight": float(outcome.payout_weight),
-                "current_probability": float(outcome.current_probability),
-                "current_price": float(outcome.current_price),
-                "display_order": outcome.display_order,
-            }
-            for outcome in outcomes
-        ]
-
-        results.append(
-            MarketListResponse(
-                id=market.id,
-                market_id=market.market_id,
-                question_text=market.question_text,
-                summary=market.summary,
-                topic_tags=market.topic_tags,
-                state=market.state,
-                outcomes=outcome_responses,
-                total_volume=float(market.total_volume),
-                total_liquidity=float(market.total_liquidity),
-                unique_traders=market.unique_traders,
-                created_at=market.created_at,
-                resolution_deadline=market.resolution_deadline,
-                creator_wallet=market.creator.wallet_address,
-            )
-        )
-
-    return results
+    # Same conversion as list_markets so the two handlers cannot drift apart.
+    return [_market_to_list_response(market) for market in markets]
