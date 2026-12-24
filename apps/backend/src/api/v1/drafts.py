@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from tortoise.transactions import in_transaction
 
 from src.middleware.auth import get_current_user
 from src.models.curation import CurationAction, CurationActionType, DraftStatus, MarketDraft
@@ -152,17 +153,26 @@ async def update_draft(
             detail="Draft can only be edited before submission or after changes were requested",
         )
 
-    # Create new version
-    new_draft = await MarketDraft.create(
-        creator=draft.creator,
-        draft_data=update_data.draft_data,
-        ai_model_used=draft.ai_model_used,
-        ai_generation_metadata=draft.ai_generation_metadata,
-        conversation_history=draft.conversation_history,
-        status=DraftStatus.PENDING,
-        version=draft.version + 1,
-        parent_draft=draft,
-    )
+    # Create the new version and record its submission in one transaction, so a
+    # failed audit write cannot leave a revision that was never "submitted".
+    submitted_at = datetime.utcnow()
+    async with in_transaction():
+        new_draft = await MarketDraft.create(
+            creator=draft.creator,
+            draft_data=update_data.draft_data,
+            ai_model_used=draft.ai_model_used,
+            ai_generation_metadata=draft.ai_generation_metadata,
+            conversation_history=draft.conversation_history,
+            status=DraftStatus.PENDING,
+            version=draft.version + 1,
+            parent_draft=draft,
+            submitted_at=submitted_at,
+        )
+        await CurationAction.create(
+            draft=new_draft,
+            actor=current_user,
+            action_type=CurationActionType.SUBMIT,
+        )
 
     # TODO: Trigger validation agent
 

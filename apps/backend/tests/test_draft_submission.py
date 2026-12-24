@@ -1,4 +1,4 @@
-"""Draft submission and curator review (#23 and #21).
+"""Draft submission, curator review and revision resubmission (#23, #21 and #75).
 
 Runs against an in-memory SQLite database; no Postgres, Redis or API key needed.
 """
@@ -248,3 +248,100 @@ async def test_approval_rolls_back_only_failed_draft(creator, reviewer, bulk):
     assert draft.market_id is None
     assert not await CurationAction.filter(draft=draft).exists()
     assert await Market.all().count() == (1 if bulk else 0)
+
+
+async def _submit_and_request_changes(creator, reviewer):
+    """Create, submit, claim and send a draft back for changes."""
+    draft = await create(creator)
+    await drafts.submit_draft(draft.id, current_user=creator)
+    await curator.claim_draft(draft.id, current_curator=reviewer)
+    await curator.request_changes(
+        draft.id, {"requested_changes": {"question_text": "Too vague"}}, current_curator=reviewer
+    )
+    return await MarketDraft.get(id=draft.id)
+
+
+async def test_revision_records_submission_timestamp_and_submit_action(creator, reviewer):
+    parent = await _submit_and_request_changes(creator, reviewer)
+    new_data = {"question_text": "Will it rain in Lisbon on 2 March 2027?"}
+
+    revision = await drafts.update_draft(
+        parent.id, DraftUpdateRequest(draft_data=new_data), current_user=creator
+    )
+
+    assert revision.id != parent.id
+    assert revision.status == DraftStatus.PENDING
+    assert revision.submitted_at is not None
+    assert revision.version == parent.version + 1
+    assert revision.parent_draft_id == parent.id
+    actions = await CurationAction.filter(draft_id=revision.id).prefetch_related("actor")
+    assert [(a.action_type, a.actor.id) for a in actions] == [
+        (CurationActionType.SUBMIT, creator.id)
+    ]
+
+
+async def test_revision_keeps_parent_content_feedback_and_history(creator, reviewer):
+    parent = await _submit_and_request_changes(creator, reviewer)
+    before = await MarketDraft.get(id=parent.id)
+    actions_before = await CurationAction.filter(draft=parent).order_by("created_at")
+
+    await drafts.update_draft(
+        parent.id,
+        DraftUpdateRequest(draft_data={"question_text": "Will it snow in Porto on 2 March 2027?"}),
+        current_user=creator,
+    )
+
+    after = await MarketDraft.get(id=parent.id)
+    assert after.status == before.status == DraftStatus.CHANGES_REQUESTED
+    assert after.draft_data == before.draft_data
+    assert after.requested_changes == before.requested_changes
+    assert after.curator_notes == before.curator_notes
+    assert after.reviewed_at == before.reviewed_at
+    assert after.version == before.version
+    actions_after = await CurationAction.filter(draft=parent).order_by("created_at")
+    assert [a.id for a in actions_after] == [a.id for a in actions_before]
+    assert {a.action_type for a in actions_after} == {
+        CurationActionType.SUBMIT,
+        CurationActionType.CLAIM,
+        CurationActionType.REQUEST_CHANGES,
+    }
+
+
+async def test_revision_appears_in_queue_and_history_links_back(creator, reviewer):
+    other = await create(creator)
+    await drafts.submit_draft(other.id, current_user=creator)
+    parent = await _submit_and_request_changes(creator, reviewer)
+
+    revision = await drafts.update_draft(
+        parent.id, DraftUpdateRequest(draft_data=DRAFT_DATA), current_user=creator
+    )
+
+    queue = await curator.get_curator_queue(
+        status=None, assigned_to_me=False, limit=50, offset=0, current_curator=reviewer
+    )
+    pending = {item.id: item for item in queue if item.status == DraftStatus.PENDING}
+    assert set(pending) == {revision.id, other.id}
+    revision_row = await MarketDraft.get(id=revision.id)
+    assert pending[revision.id].submitted_at == revision_row.submitted_at
+
+    history = await curator.get_draft_history(revision.id, current_curator=reviewer)
+    assert [v["id"] for v in history] == [str(revision.id), str(parent.id)]
+    assert [v["version"] for v in history] == [revision.version, parent.version]
+
+
+async def test_failed_submission_bookkeeping_rolls_back_revision(creator, reviewer, monkeypatch):
+    parent = await _submit_and_request_changes(creator, reviewer)
+    drafts_before = await MarketDraft.all().count()
+
+    async def fail_create(**kwargs):
+        raise RuntimeError("simulated audit write failure")
+
+    monkeypatch.setattr(CurationAction, "create", fail_create)
+
+    with pytest.raises(RuntimeError, match="simulated audit"):
+        await drafts.update_draft(
+            parent.id, DraftUpdateRequest(draft_data=DRAFT_DATA), current_user=creator
+        )
+
+    assert await MarketDraft.all().count() == drafts_before
+    assert not await MarketDraft.filter(parent_draft=parent).exists()
