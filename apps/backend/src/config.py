@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     secret_key: str = Field(default=DEFAULT_DEV_SECRET_KEY)
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
+    wallet_challenge_domain: str = "mentat.cryptuon.com"
+    wallet_challenge_ttl_seconds: int = Field(default=300, gt=0, le=3600)
 
     # Wallet-only login currently trusts the submitted wallet address because
     # signature verification is not implemented yet. Leave unset to allow it

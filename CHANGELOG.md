@@ -11,6 +11,7 @@ No version has been tagged yet. Mentat is a prototype; the Anchor programs are n
 
 ### Added
 
+- Wallet sign-in challenges: `POST /api/v1/auth/challenge` issues a short-lived nonce and message, and a shared verifier checks base58 Ed25519 signatures and consumes each challenge atomically (#90).
 - AI-assisted market drafting: a Scout / Draft / Validator pipeline on DSPy (OpenAI or Anthropic models).
 - Curation workflow: FastAPI backend and a Vue 3 Curator Console with bulk actions, diff view and version history.
 - Anchor programs `market-factory` (markets, a per-outcome AMM, liquidity) and `market-settlement` (proof records, resolution, disputes).
