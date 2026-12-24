@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from typing import Any
 
+import dspy
 import httpx
 from loguru import logger
 
@@ -12,6 +13,20 @@ from mentat_agents.config import get_settings
 from mentat_agents.types import MarketDraftData, MarketTopic, ValidationResult
 
 settings = get_settings()
+
+
+def _ai_model_id() -> str:
+    return f"{settings.default_provider}/{settings.default_model}"
+
+
+def _ai_generation_metadata(**extra: Any) -> dict[str, Any]:
+    return {
+        "provider": settings.default_provider,
+        "model": settings.default_model,
+        "temperature": settings.temperature,
+        "dspy_version": dspy.__version__,
+        **extra,
+    }
 
 
 class MarketCreationOrchestrator:
@@ -67,6 +82,8 @@ class MarketCreationOrchestrator:
             "submitted": False,
             "draft_id": None,
             "errors": [],
+            "ai_model_used": _ai_model_id(),
+            "ai_generation_metadata": _ai_generation_metadata(),
         }
 
         try:
@@ -139,14 +156,12 @@ class MarketCreationOrchestrator:
         # Prepare draft submission
         draft_data = {
             "draft_data": draft.model_dump(),
-            "ai_model_used": settings.default_model,
-            "ai_generation_metadata": {
-                "temperature": settings.temperature,
-                "provider": settings.default_provider,
-                "quality_score": validation.quality_score,
-                "safety_score": validation.safety_score,
-                "clarity_score": validation.clarity_score,
-            },
+            "ai_model_used": _ai_model_id(),
+            "ai_generation_metadata": _ai_generation_metadata(
+                quality_score=validation.quality_score,
+                safety_score=validation.safety_score,
+                clarity_score=validation.clarity_score,
+            ),
         }
 
         # Submit to backend (requires authentication)

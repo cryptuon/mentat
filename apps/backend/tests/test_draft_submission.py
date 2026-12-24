@@ -130,7 +130,14 @@ async def test_generated_draft_is_submitted_only_on_request(
         assert topic.category == "weather"
         assert user_id == str(creator.id)
         assert auto_submit is False
-        return {"success": True, "job_id": "job-1", "draft": dict(DRAFT_DATA), "validation": None}
+        return {
+            "success": True,
+            "job_id": "job-1",
+            "draft": dict(DRAFT_DATA),
+            "validation": None,
+            "ai_model_used": "openai/gpt-6.2-sol",
+            "ai_generation_metadata": {"provider": "openai", "model": "gpt-6.2-sol"},
+        }
 
     monkeypatch.setattr(
         ai_generation.MarketCreationOrchestrator, "create_market_draft", stub_generate
@@ -150,6 +157,8 @@ async def test_generated_draft_is_submitted_only_on_request(
     draft = await MarketDraft.get(id=result["draft_id"])
     assert result["submitted"] is auto_submit
     assert draft.status == (DraftStatus.PENDING if auto_submit else DraftStatus.DRAFT)
+    assert draft.ai_model_used == "openai/gpt-6.2-sol"
+    assert draft.ai_generation_metadata == {"provider": "openai", "model": "gpt-6.2-sol"}
     assert (draft.id in await queue_ids(reviewer)) is auto_submit
 
 
