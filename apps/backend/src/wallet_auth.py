@@ -177,8 +177,8 @@ async def issue_wallet_challenge(
 async def verify_wallet_signature(
     *,
     wallet_address: str,
-    nonce: str,
-    signature: str,
+    nonce: str | None,
+    signature: str | None,
     store: ChallengeStore,
     now: datetime | None = None,
 ) -> WalletChallenge:
@@ -188,6 +188,8 @@ async def verify_wallet_signature(
     malformed challenges/signatures. A successful verification consumes the
     nonce atomically, so a concurrent or later replay fails.
     """
+    if not nonce or not signature:
+        raise _auth_error("Wallet signature verification required")
     key = challenge_key(nonce)
     raw = await store.get(key)
     if raw is None:
