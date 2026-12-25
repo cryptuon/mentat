@@ -11,6 +11,7 @@ from src.middleware.auth import (
     get_password_hash,
     verify_password,
 )
+from src.middleware.rate_limit import rate_limit_auth
 from src.models.user import User
 from src.schemas.user import (
     TokenResponse,
@@ -38,7 +39,11 @@ def get_challenge_store() -> ChallengeStore:
     return RedisChallengeStore(settings.redis_url)
 
 
-@router.post("/challenge", response_model=WalletChallengeResponse)
+@router.post(
+    "/challenge",
+    response_model=WalletChallengeResponse,
+    dependencies=[Depends(rate_limit_auth)],
+)
 async def create_wallet_challenge(
     payload: WalletChallengeRequest,
     store: ChallengeStore = Depends(get_challenge_store),
@@ -60,7 +65,12 @@ async def create_wallet_challenge(
     )
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_auth)],
+)
 async def register(
     user_data: UserCreate,
     store: ChallengeStore = Depends(get_challenge_store),
@@ -123,7 +133,7 @@ async def register(
     )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit_auth)])
 async def login(
     credentials: UserLogin,
     store: ChallengeStore = Depends(get_challenge_store),

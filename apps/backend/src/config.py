@@ -69,6 +69,7 @@ class Settings(BaseSettings):
 
     # Rate Limiting
     rate_limit_per_minute: int = 60
+    ai_generation_per_hour: int = Field(default=10, gt=0)
 
     @model_validator(mode="after")
     def _reject_insecure_non_dev_settings(self) -> "Settings":
