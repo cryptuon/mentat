@@ -3,6 +3,8 @@
 Runs against an in-memory SQLite database; no Postgres, Redis or API key needed.
 """
 
+from decimal import Decimal
+
 import httpx
 import pytest
 from fastapi import HTTPException
@@ -378,3 +380,77 @@ async def test_failed_submission_bookkeeping_rolls_back_revision(creator, review
 
     assert await MarketDraft.all().count() == drafts_before
     assert not await MarketDraft.filter(parent_draft=parent).exists()
+
+
+async def _score_drafts(creator):
+    """Drafts with zero, positive and missing validation scores."""
+    zero = await MarketDraft.create(
+        creator=creator,
+        status=DraftStatus.PENDING,
+        draft_data=DRAFT_DATA,
+        quality_score=Decimal("0"),
+        safety_score=Decimal("0"),
+        clarity_score=Decimal("0"),
+    )
+    positive = await MarketDraft.create(
+        creator=creator,
+        status=DraftStatus.PENDING,
+        draft_data=DRAFT_DATA,
+        quality_score=Decimal("0.75"),
+        safety_score=Decimal("0.5"),
+        clarity_score=Decimal("0.9"),
+    )
+    missing = await MarketDraft.create(
+        creator=creator,
+        status=DraftStatus.PENDING,
+        draft_data=DRAFT_DATA,
+    )
+    return zero, positive, missing
+
+
+async def test_draft_responses_keep_zero_and_missing_validation_scores(creator, reviewer):
+    zero, positive, missing = await _score_drafts(creator)
+    expected = [(0.0, 0.0, 0.0), (0.75, 0.5, 0.9), (None, None, None)]
+
+    creator_responses = [
+        await drafts.build_draft_response(draft) for draft in (zero, positive, missing)
+    ]
+    assert [
+        (r.quality_score, r.safety_score, r.clarity_score) for r in creator_responses
+    ] == expected
+
+    curator_responses = [
+        await curator.build_draft_response_curator(draft, reviewer)
+        for draft in (zero, positive, missing)
+    ]
+    assert [
+        (r.quality_score, r.safety_score, r.clarity_score) for r in curator_responses
+    ] == expected
+
+    my_drafts = await drafts.list_my_drafts(
+        status=None, limit=50, offset=0, current_user=creator
+    )
+    by_id = {item.id: item.quality_score for item in my_drafts}
+    assert (by_id[zero.id], by_id[positive.id], by_id[missing.id]) == (0.0, 0.75, None)
+
+
+async def test_curator_queue_and_history_keep_zero_validation_scores(creator, reviewer):
+    zero, positive, missing = await _score_drafts(creator)
+
+    queue = await curator.get_curator_queue(
+        status=None, assigned_to_me=False, limit=50, offset=0, current_curator=reviewer
+    )
+    queue_scores = {item.id: item.quality_score for item in queue}
+    assert (queue_scores[zero.id], queue_scores[positive.id], queue_scores[missing.id]) == (
+        0.0,
+        0.75,
+        None,
+    )
+
+    history = {
+        draft.id: await curator.get_draft_history(draft.id, current_curator=reviewer)
+        for draft in (zero, positive, missing)
+    }
+    assert history[zero.id][0]["quality_score"] == 0.0
+    assert history[positive.id][0]["quality_score"] == 0.75
+    assert history[missing.id][0]["quality_score"] is None
