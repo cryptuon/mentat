@@ -36,7 +36,7 @@ class MarketDraft(Model):
     Stores all market data in JSON for flexibility during curation.
     """
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
 
     # References
     creator = fields.ForeignKeyField("models.User", related_name="drafts_created")
@@ -53,7 +53,7 @@ class MarketDraft(Model):
     conversation_history = fields.JSONField(null=True)  # AI chat history for context
 
     # Curation workflow
-    status = fields.CharEnumField(DraftStatus, default=DraftStatus.PENDING, index=True)
+    status = fields.CharEnumField(DraftStatus, default=DraftStatus.PENDING, db_index=True)
     assigned_curator = fields.ForeignKeyField(
         "models.User", related_name="drafts_assigned", null=True
     )
@@ -78,7 +78,7 @@ class MarketDraft(Model):
     )
 
     # Timestamps
-    created_at = fields.DatetimeField(auto_now_add=True, index=True)
+    created_at = fields.DatetimeField(auto_now_add=True, db_index=True)
     updated_at = fields.DatetimeField(auto_now=True)
     submitted_at = fields.DatetimeField(null=True)
     reviewed_at = fields.DatetimeField(null=True)
@@ -100,14 +100,14 @@ class CurationAction(Model):
     Enables transparency and feedback loop for AI improvement.
     """
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
 
     # References
     draft = fields.ForeignKeyField("models.MarketDraft", related_name="actions")
     actor = fields.ForeignKeyField("models.User", related_name="curation_actions")
 
     # Action details
-    action_type = fields.CharEnumField(CurationActionType, index=True)
+    action_type = fields.CharEnumField(CurationActionType, db_index=True)
     comment = fields.TextField(null=True)
 
     # Field-level changes (for EDIT actions)
@@ -116,7 +116,7 @@ class CurationAction(Model):
     # Metadata
     metadata = fields.JSONField(null=True)  # Additional context
 
-    created_at = fields.DatetimeField(auto_now_add=True, index=True)
+    created_at = fields.DatetimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         table = "curation_actions"

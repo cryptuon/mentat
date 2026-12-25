@@ -37,7 +37,7 @@ class MarketDraftData(BaseModel):
 
     # Outcomes
     outcomes: list[dict[str, Any]] = Field(
-        ..., min_items=2, description="Possible outcomes (YES/NO or multi-choice)"
+        ..., min_length=2, description="Possible outcomes (YES/NO or multi-choice)"
     )
 
     # Resolution criteria

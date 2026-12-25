@@ -164,8 +164,8 @@ async def _approve_draft(
 
         # Update draft
         draft.status = DraftStatus.APPROVED
-        draft.approved_at = datetime.utcnow()
-        draft.reviewed_at = datetime.utcnow()
+        draft.approved_at = datetime.now(UTC)
+        draft.reviewed_at = datetime.now(UTC)
         draft.curator_notes = approval.curator_notes
         await draft.save()
 
@@ -214,7 +214,7 @@ async def request_changes(
     draft.status = DraftStatus.CHANGES_REQUESTED
     draft.requested_changes = request.get("requested_changes", {})
     draft.curator_notes = request.get("curator_notes")
-    draft.reviewed_at = datetime.utcnow()
+    draft.reviewed_at = datetime.now(UTC)
     await draft.save()
 
     # Record action
@@ -257,7 +257,7 @@ async def reject_draft(
     # Update draft
     draft.status = DraftStatus.REJECTED
     draft.curator_notes = rejection.get("reason", "Rejected by curator")
-    draft.reviewed_at = datetime.utcnow()
+    draft.reviewed_at = datetime.now(UTC)
     await draft.save()
 
     # Record action
@@ -422,7 +422,7 @@ async def bulk_reject_drafts(
             ensure_can_review(draft, current_curator)
             draft.status = DraftStatus.REJECTED
             draft.curator_notes = reason or "Bulk rejected by curator"
-            draft.reviewed_at = datetime.utcnow()
+            draft.reviewed_at = datetime.now(UTC)
             await draft.save()
 
             await CurationAction.create(

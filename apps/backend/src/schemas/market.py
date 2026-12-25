@@ -2,7 +2,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.models.market import MarketState
 
@@ -25,8 +25,7 @@ class MarketOutcomeResponse(BaseModel):
     current_price: float
     display_order: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ResolutionSourceCreate(BaseModel):
@@ -49,8 +48,7 @@ class ResolutionSourceResponse(BaseModel):
     expected_data_pattern: str | None
     min_confirmations: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MarketCreateRequest(BaseModel):
@@ -63,7 +61,7 @@ class MarketCreateRequest(BaseModel):
     external_links: list[str] = Field(default_factory=list)
 
     # Outcomes
-    outcomes: list[MarketOutcomeCreate] = Field(..., min_items=2)
+    outcomes: list[MarketOutcomeCreate] = Field(..., min_length=2)
 
     # Resolution
     primary_sources: list[str] = Field(default_factory=list)
@@ -119,8 +117,7 @@ class MarketListResponse(BaseModel):
     resolution_deadline: datetime | None
     creator_wallet: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MarketDetailResponse(BaseModel):
@@ -178,5 +175,4 @@ class MarketDetailResponse(BaseModel):
     # Creator info
     creator_wallet: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

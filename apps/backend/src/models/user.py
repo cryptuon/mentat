@@ -6,13 +6,13 @@ from tortoise.models import Model
 class User(Model):
     """User account linked to Solana wallet with optional email/password."""
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
 
     # Solana wallet (primary identity)
-    wallet_address = fields.CharField(max_length=44, unique=True, index=True)
+    wallet_address = fields.CharField(max_length=44, unique=True, db_index=True)
 
     # Optional email/password for non-wallet access
-    email = fields.CharField(max_length=255, unique=True, null=True, index=True)
+    email = fields.CharField(max_length=255, unique=True, null=True, db_index=True)
     hashed_password = fields.CharField(max_length=255, null=True)
 
     # Profile

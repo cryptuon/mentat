@@ -23,10 +23,10 @@ class Market(Model):
     Designed for both on-chain deployment and off-chain metadata storage.
     """
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
 
     # Market Identity
-    market_id = fields.BigIntField(unique=True, null=True, index=True)  # Solana program ID
+    market_id = fields.BigIntField(unique=True, null=True, db_index=True)  # Solana program ID
     version = fields.IntField(default=1)
     creator = fields.ForeignKeyField("models.User", related_name="markets_created")
 
@@ -59,7 +59,7 @@ class Market(Model):
     fee_split_treasury_bps = fields.IntField(default=50)  # 25% to treasury
 
     # Lifecycle State
-    state = fields.CharEnumField(MarketState, default=MarketState.DRAFT, index=True)
+    state = fields.CharEnumField(MarketState, default=MarketState.DRAFT, db_index=True)
 
     # Timestamps (all UTC)
     created_at = fields.DatetimeField(auto_now_add=True)
@@ -93,7 +93,7 @@ class MarketOutcome(Model):
     Binary markets have YES/NO, multi-outcome markets have multiple entries.
     """
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
     market = fields.ForeignKeyField("models.Market", related_name="outcomes")
 
     label = fields.CharField(max_length=100)  # "YES", "NO", or custom
@@ -122,7 +122,7 @@ class MarketResolutionSource(Model):
     Ordered list with fallback priority.
     """
 
-    id = fields.UUIDField(pk=True)
+    id = fields.UUIDField(primary_key=True)
     market = fields.ForeignKeyField("models.Market", related_name="resolution_sources")
 
     source_url = fields.CharField(max_length=500)
