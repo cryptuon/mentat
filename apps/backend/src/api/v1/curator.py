@@ -57,7 +57,7 @@ async def get_curator_queue(
                 question_text=question_text,
                 status=draft.status,
                 assigned_curator_name=assigned_curator_name,
-                quality_score=float(draft.quality_score) if draft.quality_score else None,
+                quality_score=float(draft.quality_score) if draft.quality_score is not None else None,
                 version=draft.version,
                 created_at=draft.created_at,
                 submitted_at=draft.submitted_at,
@@ -330,9 +330,9 @@ async def build_draft_response_curator(draft: MarketDraft, curator: User) -> Dra
         assigned_curator_name=assigned_curator_name,
         ai_model_used=draft.ai_model_used,
         ai_generation_metadata=draft.ai_generation_metadata,
-        quality_score=float(draft.quality_score) if draft.quality_score else None,
-        safety_score=float(draft.safety_score) if draft.safety_score else None,
-        clarity_score=float(draft.clarity_score) if draft.clarity_score else None,
+        quality_score=float(draft.quality_score) if draft.quality_score is not None else None,
+        safety_score=float(draft.safety_score) if draft.safety_score is not None else None,
+        clarity_score=float(draft.clarity_score) if draft.clarity_score is not None else None,
         validation_errors=draft.validation_errors,
         validation_warnings=draft.validation_warnings,
         curator_notes=draft.curator_notes,
@@ -508,7 +508,7 @@ async def get_draft_history(
             "status": current.status,
             "created_at": current.created_at,
             "updated_at": current.updated_at,
-            "quality_score": float(current.quality_score) if current.quality_score else None,
+            "quality_score": float(current.quality_score) if current.quality_score is not None else None,
         })
 
         if current.parent_draft_id:
