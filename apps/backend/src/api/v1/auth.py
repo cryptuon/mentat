@@ -21,7 +21,12 @@ from src.schemas.user import (
     WalletChallengeRequest,
     WalletChallengeResponse,
 )
-from src.wallet_auth import ChallengeStore, RedisChallengeStore, issue_wallet_challenge
+from src.wallet_auth import (
+    ChallengeStore,
+    RedisChallengeStore,
+    issue_wallet_challenge,
+    verify_wallet_signature,
+)
 
 router = APIRouter()
 settings = get_settings()
@@ -72,11 +77,21 @@ async def create_wallet_challenge(
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(user_data: UserCreate):
+async def register(
+    user_data: UserCreate,
+    store: ChallengeStore = Depends(get_challenge_store),
+):
     """
     Register a new user account.
     Supports wallet-only or email+password registration.
     """
+    await verify_wallet_signature(
+        wallet_address=user_data.wallet_address,
+        nonce=user_data.nonce,
+        signature=user_data.signature,
+        store=store,
+    )
+
     # Check if wallet already exists
     existing_user = await User.get_or_none(wallet_address=user_data.wallet_address)
     if existing_user:
@@ -115,7 +130,7 @@ async def register(user_data: UserCreate):
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
 
-    user_response = await UserResponse.from_tortoise_orm(user)
+    user_response = UserResponse.model_validate(user)
 
     return TokenResponse(
         access_token=access_token,

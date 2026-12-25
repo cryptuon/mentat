@@ -13,6 +13,8 @@ class UserCreate(BaseModel):
     password: str | None = Field(None, min_length=8)
     username: str | None = Field(None, min_length=3, max_length=50)
     display_name: str | None = Field(None, max_length=100)
+    nonce: str | None = None
+    signature: str | None = None
 
 
 class UserLogin(BaseModel):
