@@ -29,6 +29,14 @@ def _ai_generation_metadata(**extra: Any) -> dict[str, Any]:
     }
 
 
+class DraftSubmissionError(RuntimeError):
+    """The draft was created, but submitting it to the backend failed."""
+
+    def __init__(self, draft_id: str, cause: Exception):
+        super().__init__(f"Draft {draft_id} was created but submission failed: {cause}")
+        self.draft_id = draft_id
+
+
 class MarketCreationOrchestrator:
     """
     Orchestrates the full market creation workflow with multiple agents.
@@ -120,10 +128,16 @@ class MarketCreationOrchestrator:
             # Step 4: Submit to backend if auto_submit and valid
             if auto_submit and validation.is_valid:
                 logger.info(f"[{job_id}] Auto-submitting valid draft to backend...")
-                draft_id = await self._submit_to_backend(draft, validation, user_id)
-                result["submitted"] = True
-                result["draft_id"] = draft_id
-                logger.info(f"[{job_id}] Draft submitted with ID: {draft_id}")
+                try:
+                    draft_id = await self._submit_to_backend(draft, validation, user_id)
+                except DraftSubmissionError as e:
+                    result["draft_id"] = e.draft_id
+                    result["errors"].append(str(e))
+                    logger.error(f"[{job_id}] {e}")
+                else:
+                    result["submitted"] = True
+                    result["draft_id"] = draft_id
+                    logger.info(f"[{job_id}] Draft submitted with ID: {draft_id}")
             elif not validation.is_valid:
                 logger.warning(
                     f"[{job_id}] Draft validation failed - not submitting. "
@@ -164,23 +178,33 @@ class MarketCreationOrchestrator:
             ),
         }
 
-        # Submit to backend (requires authentication)
+        # Create the draft then submit it (both require authentication)
         # Note: In production, this would use service-to-service auth
+        headers = (
+            {"Authorization": f"Bearer {settings.backend_api_key}"}
+            if settings.backend_api_key
+            else {}
+        )
         response = await self.client.post(
-            "/api/v1/drafts",
+            "/api/v1/drafts/",
             json=draft_data,
-            # Add auth header if backend_api_key is configured
-            headers=(
-                {"Authorization": f"Bearer {settings.backend_api_key}"}
-                if settings.backend_api_key
-                else {}
-            ),
+            headers=headers,
         )
 
         response.raise_for_status()
         result = response.json()
+        draft_id = result["id"]
 
-        return result["id"]
+        try:
+            submit_response = await self.client.post(
+                f"/api/v1/drafts/{draft_id}/submit",
+                headers=headers,
+            )
+            submit_response.raise_for_status()
+        except Exception as e:
+            raise DraftSubmissionError(draft_id, e) from e
+
+        return draft_id
 
     async def validate_existing_draft(self, draft_id: str) -> ValidationResult:
         """
