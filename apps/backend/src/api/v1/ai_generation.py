@@ -70,7 +70,7 @@ async def generate_draft(
             draft = await MarketDraft.create(
                 creator=current_user,
                 draft_data=result["draft"],
-                ai_model_used=result.get("ai_model_used", "gpt-4-turbo-preview"),
+                ai_model_used=result.get("ai_model_used"),
                 ai_generation_metadata=result.get("ai_generation_metadata", {}),
                 status=DraftStatus.DRAFT,
                 quality_score=result["validation"]["quality_score"]
