@@ -525,14 +525,19 @@ def calculate_draft_changes(old_data: dict, new_data: dict) -> list[dict]:
 
     # Check all fields in new data
     for key, new_value in new_data.items():
-        old_value = old_data.get(key)
-
-        if old_value != new_value:
+        if key not in old_data:
             changes.append({
                 "field": key,
-                "old_value": old_value,
+                "old_value": None,
                 "new_value": new_value,
-                "change_type": "modified" if key in old_data else "added",
+                "change_type": "added",
+            })
+        elif old_data[key] != new_value:
+            changes.append({
+                "field": key,
+                "old_value": old_data[key],
+                "new_value": new_value,
+                "change_type": "modified",
             })
 
     # Check for removed fields
