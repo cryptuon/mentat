@@ -1,24 +1,36 @@
 """AI generation endpoints for market creation."""
 
 import asyncio
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from mentat_agents.orchestrator import MarketCreationOrchestrator
 from mentat_agents.types import MarketTopic as AIMarketTopic
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.api.v1.drafts import mark_submitted
 from src.middleware.auth import get_current_user
+from src.middleware.rate_limit import rate_limit_ai_generation
 from src.models.curation import DraftStatus, MarketDraft
 from src.models.user import User
 
 router = APIRouter()
 
 
+class MarketTopicInput(BaseModel):
+    """Topic payload for draft generation."""
+
+    category: str = Field(default="", max_length=100)
+    keywords: list[Annotated[str, Field(max_length=100)]] = Field(
+        default_factory=list, max_length=20
+    )
+    context: str = Field(default="", max_length=2000)
+
+
 class MarketTopicRequest(BaseModel):
     """Request to generate market from topic."""
 
-    topic: dict  # {category, keywords, context}
+    topic: MarketTopicInput
     deadline_days: int = 30
     auto_submit: bool = False
 
@@ -35,7 +47,11 @@ class GenerateDraftResponse(BaseModel):
     errors: list[str] = []
 
 
-@router.post("/generate-draft", response_model=GenerateDraftResponse)
+@router.post(
+    "/generate-draft",
+    response_model=GenerateDraftResponse,
+    dependencies=[Depends(rate_limit_ai_generation)],
+)
 async def generate_draft(
     request: MarketTopicRequest,
     current_user: User = Depends(get_current_user),
@@ -49,9 +65,9 @@ async def generate_draft(
     try:
         # Convert request to AI topic
         topic = AIMarketTopic(
-            category=request.topic.get("category", ""),
-            keywords=request.topic.get("keywords", []),
-            context=request.topic.get("context", ""),
+            category=request.topic.category,
+            keywords=request.topic.keywords,
+            context=request.topic.context,
         )
 
         orchestrator = await asyncio.to_thread(MarketCreationOrchestrator)
