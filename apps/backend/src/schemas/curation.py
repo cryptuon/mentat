@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.models.curation import CurationActionType, DraftStatus
 
@@ -85,8 +85,7 @@ class DraftResponse(BaseModel):
     approved_at: datetime | None
     deployed_at: datetime | None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DraftListResponse(BaseModel):
@@ -102,8 +101,7 @@ class DraftListResponse(BaseModel):
     created_at: datetime
     submitted_at: datetime | None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CurationActionCreate(BaseModel):
@@ -129,8 +127,7 @@ class CurationActionResponse(BaseModel):
     metadata: dict[str, Any] | None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CuratorStats(BaseModel):

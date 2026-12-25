@@ -1,7 +1,7 @@
 """Draft agent for generating prediction market questions and criteria."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import dspy
 from loguru import logger
@@ -198,7 +198,7 @@ class DraftAgent(BaseAgent):
         deadline_days: int,
     ) -> MarketDraftData:
         """Assemble all components into a complete draft."""
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         resolution_deadline = (now + timedelta(days=deadline_days)).isoformat()
 
         # Build resolution sources

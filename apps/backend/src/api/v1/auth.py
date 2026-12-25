@@ -1,5 +1,5 @@
 """Authentication endpoints for web and mobile clients."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -115,7 +115,7 @@ async def register(
         hashed_password=hashed_password,
         username=user_data.username,
         display_name=user_data.display_name,
-        last_login_at=datetime.utcnow(),
+        last_login_at=datetime.now(UTC),
     )
 
     # Generate token
@@ -186,7 +186,7 @@ async def login(
         )
 
     # Update last login
-    user.last_login_at = datetime.utcnow()
+    user.last_login_at = datetime.now(UTC)
     await user.save()
 
     # Generate token

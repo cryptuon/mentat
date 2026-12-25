@@ -1,5 +1,5 @@
 """Draft endpoints for creator studio workflow."""
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -155,7 +155,7 @@ async def update_draft(
 
     # Create the new version and record its submission in one transaction, so a
     # failed audit write cannot leave a revision that was never "submitted".
-    submitted_at = datetime.utcnow()
+    submitted_at = datetime.now(UTC)
     async with in_transaction():
         new_draft = await MarketDraft.create(
             creator=draft.creator,
@@ -217,7 +217,7 @@ async def mark_submitted(draft: MarketDraft, actor: User) -> bool:
     The status check and the update are one conditional UPDATE, so two concurrent
     submissions cannot both succeed. Returns False if the draft was not in DRAFT.
     """
-    submitted_at = datetime.utcnow()
+    submitted_at = datetime.now(UTC)
     updated = await MarketDraft.filter(id=draft.id, status=DraftStatus.DRAFT).update(
         status=DraftStatus.PENDING, submitted_at=submitted_at
     )
