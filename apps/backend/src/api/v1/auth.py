@@ -38,22 +38,6 @@ def get_challenge_store() -> ChallengeStore:
     return RedisChallengeStore(settings.redis_url)
 
 
-def ensure_unverified_wallet_login_allowed(app_settings) -> None:
-    """Refuse wallet-address-only login unless explicitly allowed.
-
-    Without a signed challenge, anyone who knows a registered wallet address
-    could log in as that user (including curators and admins).
-    """
-    if not app_settings.wallet_login_without_signature_allowed:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail=(
-                "Wallet sign-in requires signature verification, which is not "
-                "implemented yet. Use email and password."
-            ),
-        )
-
-
 @router.post("/challenge", response_model=WalletChallengeResponse)
 async def create_wallet_challenge(
     payload: WalletChallengeRequest,
@@ -140,7 +124,10 @@ async def register(
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(credentials: UserLogin):
+async def login(
+    credentials: UserLogin,
+    store: ChallengeStore = Depends(get_challenge_store),
+):
     """
     Login with email+password or wallet signature.
     Mobile apps can use wallet-based auth, web can use either.
@@ -163,16 +150,18 @@ async def login(credentials: UserLogin):
 
     # Wallet-based login
     elif credentials.wallet_address:
-        ensure_unverified_wallet_login_allowed(settings)
+        await verify_wallet_signature(
+            wallet_address=credentials.wallet_address,
+            nonce=credentials.nonce,
+            signature=credentials.signature,
+            store=store,
+        )
         user = await User.get_or_none(wallet_address=credentials.wallet_address)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Wallet not registered",
             )
-        # Signature verification is not implemented yet, so this branch only
-        # runs when ensure_unverified_wallet_login_allowed() permits it
-        # (development by default). See SECURITY.md and the tracking issue.
 
     else:
         raise HTTPException(
@@ -196,7 +185,7 @@ async def login(credentials: UserLogin):
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
 
-    user_response = await UserResponse.from_tortoise_orm(user)
+    user_response = UserResponse.model_validate(user)
 
     return TokenResponse(
         access_token=access_token,
