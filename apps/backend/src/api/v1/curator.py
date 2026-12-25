@@ -123,7 +123,7 @@ async def approve_draft(
 ):
     """
     Approve draft for deployment.
-    Optionally deploy immediately to on-chain.
+    Immediate on-chain deployment is not implemented and is rejected.
     """
     draft = await _approve_draft(draft_id, approval, current_curator)
     return await build_draft_response_curator(draft, current_curator)
@@ -132,6 +132,15 @@ async def approve_draft(
 async def _approve_draft(
     draft_id: UUID, approval: DraftApproveRequest, current_curator: User
 ) -> MarketDraft:
+    if approval.deploy_immediately:
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail=(
+                "Immediate on-chain deployment is not implemented; approve the "
+                "draft with deploy_immediately=false instead."
+            ),
+        )
+
     async with in_transaction():
         draft = (
             await MarketDraft.select_for_update()
@@ -174,18 +183,6 @@ async def _approve_draft(
         # Link market to draft
         draft.market = market
         await draft.save()
-
-        if approval.deploy_immediately:
-            # TODO: Trigger on-chain deployment
-            draft.status = DraftStatus.DEPLOYED
-            draft.deployed_at = datetime.utcnow()
-            await draft.save()
-
-            await CurationAction.create(
-                draft=draft,
-                actor=current_curator,
-                action_type=CurationActionType.DEPLOY,
-            )
 
         return draft
 
