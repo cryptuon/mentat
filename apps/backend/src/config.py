@@ -46,11 +46,6 @@ class Settings(BaseSettings):
     wallet_challenge_domain: str = "mentat.cryptuon.com"
     wallet_challenge_ttl_seconds: int = Field(default=300, gt=0, le=3600)
 
-    # Wallet-only login currently trusts the submitted wallet address because
-    # signature verification is not implemented yet. Leave unset to allow it
-    # only when ENVIRONMENT=development; never enable it on a shared deployment.
-    allow_unverified_wallet_login: bool | None = None
-
     # CORS
     cors_origins: list[str] = Field(
         default=[
@@ -75,13 +70,6 @@ class Settings(BaseSettings):
     # Rate Limiting
     rate_limit_per_minute: int = 60
 
-    @property
-    def wallet_login_without_signature_allowed(self) -> bool:
-        """Whether wallet-address-only login (no signature check) is permitted."""
-        if self.allow_unverified_wallet_login is not None:
-            return self.allow_unverified_wallet_login
-        return self.environment == "development"
-
     @model_validator(mode="after")
     def _reject_insecure_non_dev_settings(self) -> "Settings":
         if self.environment != "development":
@@ -89,10 +77,6 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "SECRET_KEY must be set to a random value of at least 32 characters "
                     "outside development (e.g. `openssl rand -hex 32`)."
-                )
-            if self.allow_unverified_wallet_login:
-                raise ValueError(
-                    "ALLOW_UNVERIFIED_WALLET_LOGIN cannot be enabled outside development."
                 )
         return self
 

@@ -23,6 +23,7 @@ class UserLogin(BaseModel):
     email: EmailStr | None = None
     password: str | None = None
     wallet_address: str | None = None
+    nonce: str | None = None
     signature: str | None = None  # For wallet-based auth
 
 
