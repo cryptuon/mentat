@@ -28,7 +28,12 @@ class DraftApproveRequest(BaseModel):
     """Schema for curator approval action."""
 
     curator_notes: str | None = None
-    deploy_immediately: bool = False
+    deploy_immediately: bool = Field(
+        default=False,
+        description=(
+            "Not implemented yet: true returns HTTP 501 and leaves the draft unchanged."
+        ),
+    )
 
 
 class DraftRequestChangesRequest(BaseModel):

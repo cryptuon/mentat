@@ -259,6 +259,30 @@ async def test_approval_rolls_back_only_failed_draft(creator, reviewer, bulk):
     assert await Market.all().count() == (1 if bulk else 0)
 
 
+async def test_approve_deploy_immediately_returns_501_without_deploying(creator, reviewer):
+    draft = await MarketDraft.create(
+        creator=creator,
+        assigned_curator=reviewer,
+        status=DraftStatus.IN_REVIEW,
+        draft_data=DRAFT_DATA,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        await curator.approve_draft(
+            draft.id, DraftApproveRequest(deploy_immediately=True), reviewer
+        )
+
+    assert exc.value.status_code == 501
+    assert "not implemented" in exc.value.detail.lower()
+    await draft.refresh_from_db()
+    assert draft.status == DraftStatus.IN_REVIEW
+    assert draft.approved_at is None
+    assert draft.deployed_at is None
+    assert draft.market_id is None
+    assert not await CurationAction.filter(draft=draft).exists()
+    assert await Market.all().count() == 0
+
+
 async def _submit_and_request_changes(creator, reviewer):
     """Create, submit, claim and send a draft back for changes."""
     draft = await create(creator)
