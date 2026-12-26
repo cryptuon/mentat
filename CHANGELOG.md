@@ -28,6 +28,7 @@ No version has been tagged yet. Mentat is a prototype; the Anchor programs are n
 
 ### Fixed
 
+- Auto-submit now submits the newly created draft. If submission fails, the draft ID remains available for recovery (#77).
 - `initialize_market` no longer computes the pool invariant (#47).
 - Selling a whole position no longer fails with `DivisionByZero`.
 - List endpoints validate sort and paging values (#46).
