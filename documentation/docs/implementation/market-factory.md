@@ -168,23 +168,25 @@ Executes buy or sell trades using constant product AMM.
 - `outcome_index: u8` - Index of outcome to trade
 - `amount: u64` - Amount in lamports (buy) or shares (sell)
 - `is_buy: bool` - True for buy, false for sell
-- `max_slippage_bps: u16` - Maximum acceptable slippage
+- `min_out: u64` - Minimum shares on buys or minimum net lamports on sells. A lower output fails with `SlippageExceeded`.
 
 **AMM Formula (Constant Product):**
 
 **For Buying:**
 ```
-shares_received = (amount * reserve) / (reserve + amount)
+net_input = amount - amount * trading_fee_bps / 10000
+shares_received = (net_input * reserve) / (reserve + net_input)
 ```
 
 **For Selling:**
 ```
-lamports_received = (shares * reserve) / (reserve + shares)
+gross = (shares * reserve) / (reserve + shares)
+lamports_received = gross - gross * trading_fee_bps / 10000
 ```
 
 **Process:**
 1. Validates market is active and the resolution deadline has not been reached (fails with `ResolutionDeadlinePassed` at or after `resolution_deadline`)
-2. Calculates trading fee: `fee = amount * trading_fee_bps / 10000`
+2. Uses the market trading fee in basis points, rounding fees down to whole lamports
 3. For BUY:
    - Calculates shares using AMM formula
    - Checks slippage tolerance
