@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     # Redis (for job queue)
     redis_url: str = "redis://localhost:6379/1"
 
+    # Optional OpenTelemetry tracing
+    otel_sdk_disabled: bool = False
+    otel_exporter_otlp_endpoint: str = ""
+    otel_service_name: str = "mentat-ai-agents"
+    otel_instrumentation_genai_capture_message_content: bool = False
+
     # Logging
     log_level: str = "INFO"
     log_format: str = "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>"
