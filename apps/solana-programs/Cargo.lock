@@ -655,6 +655,7 @@ name = "market-settlement"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "mentat-programs",
 ]
 
 [[package]]

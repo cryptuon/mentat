@@ -126,6 +126,59 @@
       "args": []
     },
     {
+      "name": "finalize_market",
+      "discriminator": [
+        16,
+        225,
+        38,
+        28,
+        213,
+        217,
+        1,
+        247
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true,
+          "relations": [
+            "resolution"
+          ]
+        },
+        {
+          "name": "resolution",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market_factory_program",
+          "address": "3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "open_dispute",
       "docs": [
         "Open dispute for market resolution"
@@ -406,25 +459,41 @@
       "accounts": [
         {
           "name": "resolver",
-          "docs": [
-            "Market resolver (creator or oracle)"
-          ],
-          "writable": true,
           "signer": true
         },
         {
           "name": "market",
-          "docs": [
-            "Market account from market-factory program"
-          ],
-          "writable": true
+          "writable": true,
+          "relations": [
+            "proof",
+            "resolution"
+          ]
         },
         {
-          "name": "liquidity_pool",
-          "docs": [
-            "Liquidity pool from market-factory program"
-          ],
-          "writable": true
+          "name": "proof",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  111,
+                  102
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "proof.proof_id",
+                "account": "ProofAccount"
+              }
+            ]
+          }
         },
         {
           "name": "resolution",
@@ -457,8 +526,8 @@
           }
         },
         {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
+          "name": "market_factory_program",
+          "address": "3sgfKweTHC5EZgGsh6CCcgP9Bqppb5UA6CwgAcHbF9va"
         }
       ],
       "args": [
@@ -950,6 +1019,11 @@
       "code": 6027,
       "name": "InvalidPayoutCalculation",
       "msg": "Invalid payout calculation"
+    },
+    {
+      "code": 6028,
+      "name": "CreatorCannotResolve",
+      "msg": "The creator cannot resolve or verify the outcome of a traded market"
     }
   ],
   "types": [
@@ -1154,6 +1228,133 @@
       }
     },
     {
+      "name": "MarketAccount",
+      "docs": [
+        "Main market account storing all market data"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market_id",
+            "docs": [
+              "Unique market ID"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "creator",
+            "docs": [
+              "Market creator (authority)"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "question_text",
+            "docs": [
+              "Market question text (max 280 chars)"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "num_outcomes",
+            "docs": [
+              "Number of possible outcomes"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "state",
+            "docs": [
+              "Current market state"
+            ],
+            "type": {
+              "defined": {
+                "name": "MarketState"
+              }
+            }
+          },
+          {
+            "name": "trading_fee_bps",
+            "docs": [
+              "Trading fee in basis points (100 = 1%)"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "settlement_fee_bps",
+            "docs": [
+              "Settlement fee in basis points"
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "liquidity_pool",
+            "docs": [
+              "Liquidity pool PDA"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_vault",
+            "docs": [
+              "Fee vault PDA"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "resolution_deadline",
+            "docs": [
+              "Resolution deadline (Unix timestamp)"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "total_volume",
+            "docs": [
+              "Total trading volume in lamports"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_trades",
+            "docs": [
+              "Total number of trades"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "docs": [
+              "Market creation timestamp"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "resolved_at",
+            "docs": [
+              "Market resolution timestamp (0 if not resolved)"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "winning_outcome",
+            "docs": [
+              "Winning outcome index (255 if not resolved)"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump seed"
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "MarketResolved",
       "docs": [
         "Event emitted when market is resolved"
@@ -1184,6 +1385,38 @@
           {
             "name": "timestamp",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketState",
+      "docs": [
+        "Market state enum"
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Initializing"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Frozen"
+          },
+          {
+            "name": "Resolved"
+          },
+          {
+            "name": "Settled"
+          },
+          {
+            "name": "Closed"
+          },
+          {
+            "name": "Disputed"
           }
         ]
       }

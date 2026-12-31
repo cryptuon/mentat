@@ -6,7 +6,7 @@ use crate::state::*;
 
 #[derive(Accounts)]
 pub struct UpdateMarketState<'info> {
-    /// Market creator or authorized admin
+    /// Market creator
     #[account(mut)]
     pub authority: Signer<'info>,
 
@@ -20,7 +20,6 @@ pub struct UpdateMarketState<'info> {
 
 pub fn handler(ctx: Context<UpdateMarketState>, new_state: u8) -> Result<()> {
     let market = &mut ctx.accounts.market;
-    let current_state = market.state.clone();
 
     // Parse new state
     let new_market_state = match new_state {
@@ -34,55 +33,12 @@ pub fn handler(ctx: Context<UpdateMarketState>, new_state: u8) -> Result<()> {
         _ => return Err(MarketError::InvalidStateTransition.into()),
     };
 
-    // Validate state transitions
-    let is_valid_transition = match (current_state, new_market_state.clone()) {
-        // From Initializing
-        (MarketState::Initializing, MarketState::Active) => true,
-        (MarketState::Initializing, MarketState::Closed) => true,
+    require!(
+        creator_transition(&market.state, &new_market_state),
+        MarketError::InvalidStateTransition
+    );
 
-        // From Active
-        (MarketState::Active, MarketState::Frozen) => true,
-        (MarketState::Active, MarketState::Resolved) => {
-            // Can only resolve after deadline
-            Clock::get()?.unix_timestamp >= market.resolution_deadline
-        }
-        (MarketState::Active, MarketState::Closed) => true,
-
-        // From Frozen
-        (MarketState::Frozen, MarketState::Active) => true,
-        (MarketState::Frozen, MarketState::Resolved) => {
-            Clock::get()?.unix_timestamp >= market.resolution_deadline
-        }
-        (MarketState::Frozen, MarketState::Closed) => true,
-
-        // From Resolved
-        (MarketState::Resolved, MarketState::Settled) => {
-            // Can only settle if winning outcome is set
-            market.winning_outcome < 255
-        }
-        (MarketState::Resolved, MarketState::Disputed) => true,
-
-        // From Disputed
-        (MarketState::Disputed, MarketState::Resolved) => true,
-        (MarketState::Disputed, MarketState::Settled) => market.winning_outcome < 255,
-
-        // From Settled
-        (MarketState::Settled, MarketState::Closed) => true,
-
-        // Invalid transitions
-        _ => false,
-    };
-
-    require!(is_valid_transition, MarketError::InvalidStateTransition);
-
-    // Update state
-    let old_state = market.state.clone();
-    market.state = new_market_state;
-
-    // Update timestamp if resolved
-    if market.state == MarketState::Resolved && market.resolved_at == 0 {
-        market.resolved_at = Clock::get()?.unix_timestamp;
-    }
+    let old_state = std::mem::replace(&mut market.state, new_market_state);
 
     emit!(MarketStateChanged {
         market: market.key(),
@@ -99,4 +55,38 @@ pub fn handler(ctx: Context<UpdateMarketState>, new_state: u8) -> Result<()> {
     );
 
     Ok(())
+}
+
+fn creator_transition(from: &MarketState, to: &MarketState) -> bool {
+    use MarketState::*;
+    matches!(
+        (from, to),
+        (Initializing | Frozen, Active) | (Active, Frozen)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn creator_can_only_activate_freeze_or_resume() {
+        use MarketState::*;
+        assert!(creator_transition(&Initializing, &Active));
+        assert!(creator_transition(&Active, &Frozen));
+        assert!(creator_transition(&Frozen, &Active));
+        for state in [
+            Initializing,
+            Active,
+            Frozen,
+            Resolved,
+            Disputed,
+            Settled,
+            Closed,
+        ] {
+            for target in [Resolved, Settled, Closed] {
+                assert!(!creator_transition(&state, &target));
+            }
+        }
+    }
 }
