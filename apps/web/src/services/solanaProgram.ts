@@ -1,5 +1,5 @@
 import { Connection, PublicKey, Transaction, TransactionInstruction, SystemProgram } from '@solana/web3.js';
-import { Program, AnchorProvider, BN, type Idl } from '@anchor-lang/core';
+import { Program, AnchorProvider, BN, type Idl, type AccountClient } from '@anchor-lang/core';
 import type {
   Market,
   TradeParams,
@@ -15,6 +15,11 @@ import { LAMPORTS_PER_USDC } from '@/types/trading';
 // Import IDLs
 import marketFactoryIdl from '@/idl/market_factory.json';
 import marketSettlementIdl from '@/idl/market_settlement.json';
+
+// The IDLs are loaded as untyped `Idl`, so the account namespace has no named
+// clients. Account names come from src/idl/market_factory.json (camelCased).
+const factoryAccounts = (program: Program<Idl>) =>
+  program.account as unknown as Record<string, AccountClient>;
 
 /**
  * Solana Program Service
@@ -283,7 +288,7 @@ class SolanaProgramService {
     try {
       if (this.marketFactoryProgram) {
         const [poolPda] = this.derivePoolPda(marketPublicKey);
-        const poolAccount = await this.marketFactoryProgram.account.liquidityPoolAccount.fetch(poolPda);
+        const poolAccount = await factoryAccounts(this.marketFactoryProgram).liquidityPoolAccount.fetch(poolPda);
 
         const reserves = (poolAccount as any).reserves as BN[];
         const totalReserves = reserves.reduce((sum, r) => sum.add(r), new BN(0));
@@ -390,7 +395,7 @@ class SolanaProgramService {
         const [positionPda] = this.derivePositionPda(marketPublicKey, walletPublicKey);
 
         try {
-          const positionAccount = await this.marketFactoryProgram.account.positionAccount.fetch(positionPda);
+          const positionAccount = await factoryAccounts(this.marketFactoryProgram).positionAccount.fetch(positionPda);
           const pos = positionAccount as any;
 
           return (pos.shares as BN[]).map((shares: BN, index: number) => ({
@@ -432,7 +437,7 @@ class SolanaProgramService {
         const [lpPositionPda] = this.deriveLpPositionPda(poolPda, walletPublicKey);
 
         try {
-          const lpAccount = await this.marketFactoryProgram.account.lpPositionAccount.fetch(lpPositionPda);
+          const lpAccount = await factoryAccounts(this.marketFactoryProgram).lpPositionAccount.fetch(lpPositionPda);
           const lp = lpAccount as any;
 
           return {
@@ -469,7 +474,7 @@ class SolanaProgramService {
 
     try {
       if (this.marketFactoryProgram) {
-        const marketAccount = await this.marketFactoryProgram.account.marketAccount.fetch(marketPublicKey);
+        const marketAccount = await factoryAccounts(this.marketFactoryProgram).marketAccount.fetch(marketPublicKey);
         const m = marketAccount as any;
 
         return {

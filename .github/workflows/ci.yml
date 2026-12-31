@@ -167,6 +167,9 @@ jobs:
       # Install scripts only build native hardware-wallet modules (usb etc.)
       # that a vite build does not need.
       - run: npm ci --ignore-scripts
+      # vite build strips types without checking them; vue-tsc catches
+      # type-only enum imports and undefined refs that fail at runtime.
+      - run: npm run typecheck
       - run: npm run build
 
   indexer:

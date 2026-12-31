@@ -53,10 +53,11 @@ function formatCurrency(value: number) {
 function handleShare() {
   if (typeof window === 'undefined') return;
   const shareUrl = `${window.location.origin}/market/${props.market.id}`;
-  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  // Partial: share/clipboard are missing in some browsers and insecure contexts.
+  const nav: Partial<Navigator> | undefined = typeof navigator !== 'undefined' ? navigator : undefined;
   if (!nav) return;
-  if ('share' in nav) {
-    (nav as Navigator).share({ title: props.market.question, url: shareUrl }).catch(() => null);
+  if (nav.share) {
+    nav.share({ title: props.market.question, url: shareUrl }).catch(() => null);
     return;
   }
   nav.clipboard?.writeText(shareUrl).catch(() => null);
