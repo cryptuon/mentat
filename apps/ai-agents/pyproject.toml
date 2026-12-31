@@ -57,3 +57,5 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["simllm: requires the local simllm fixture server"]
+addopts = "-m 'not simllm'"

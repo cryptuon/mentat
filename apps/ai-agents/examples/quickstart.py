@@ -5,19 +5,26 @@ Quickstart example for Mentat AI Agents.
 This script demonstrates how to use the agent system to create a prediction market.
 """
 
+import argparse
 import sys
 
+import dspy
 from loguru import logger
 
+from mentat_agents.config import get_settings
 from mentat_agents.orchestrator import SyncOrchestrator
 from mentat_agents.types import MarketTopic
 
 
-def main():
+def main(offline: bool = False) -> None:
     """Run quickstart example."""
     # Configure logging
     logger.add("quickstart.log", rotation="10 MB", level="INFO")
     logger.info("Starting Mentat AI Agents Quickstart")
+
+    if offline:
+        get_settings().use_simllm()
+        dspy.configure(adapter=dspy.ChatAdapter())
 
     # Initialize orchestrator
     orchestrator = SyncOrchestrator()
@@ -52,6 +59,10 @@ def main():
             # Create market draft
             logger.info(f"Processing topic {i}: {topic.category}")
 
+            if offline:
+                agents = orchestrator._orchestrator
+                lms = [agents.scout.lm, agents.draft.lm, agents.validator.lm]
+                starts = [len(lm.history) for lm in lms]
             result = orchestrator.create_market_draft(
                 topic=topic,
                 user_id="quickstart-demo",
@@ -60,11 +71,17 @@ def main():
             )
 
             # Display results
+            if offline and not result["success"]:
+                raise RuntimeError(" ".join(result["errors"]))
             if result["success"]:
                 draft = result["draft"]
                 validation = result["validation"]
 
                 print("✅ Draft Generated Successfully\n")
+                if offline:
+                    calls = [c for lm, n in zip(lms, starts) for c in lm.history[n:]]
+                    for field in ("prompt_tokens", "completion_tokens"):
+                        print(field, sum(call["usage"][field] for call in calls))
 
                 print(f"Question: {draft['question_text']}")
                 print(f"Summary:  {draft['summary']}\n")
@@ -110,10 +127,13 @@ def main():
                 print(f"Errors: {result['errors']}")
 
         except Exception as e:
+            if offline:
+                raise
             logger.error(f"Failed to process topic {i}: {e}")
             print(f"❌ Error: {e}")
 
-        input("\nPress Enter to continue to next example...")
+        if not offline:
+            input("\nPress Enter to continue to next example...")
 
     print(f"\n{'=' * 80}")
     print("Quickstart Complete!")
@@ -138,15 +158,21 @@ if __name__ == "__main__":
     ╚══════════════════════════════════════════════════════════════╝
     """)
 
-    print("\n⚠️  Note: This requires OPENAI_API_KEY or ANTHROPIC_API_KEY in .env\n")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--offline", action="store_true", help="Use a local simllm server")
+    args = parser.parse_args()
+    if not args.offline:
+        print("\n⚠️  Note: This requires OPENAI_API_KEY or ANTHROPIC_API_KEY in .env\n")
 
     try:
-        main()
+        main(args.offline)
     except KeyboardInterrupt:
         print("\n\nQuickstart interrupted by user.")
     except Exception as e:
         logger.error(f"Quickstart failed: {e}")
         print(f"\n❌ Fatal error: {e}")
+        if args.offline:
+            sys.exit(1)
         print("\nMake sure you have:")
         print("  1. Set OPENAI_API_KEY in .env")
         print("  2. Installed dependencies: pip install -r requirements.txt")
