@@ -82,7 +82,7 @@ describe("Market resolution", function () {
   it("blocks creator resolution and closure after a trade", async () => {
     const { market, liquidityPool, feeVault, resolution, proof, accounts, update, resolve } = await fixture();
     const position = pda(factory, "position", market.toBuffer(), creator.toBuffer());
-    await factory.methods.executeTrade(0, new anchor.BN(100_000), true, 1000)
+    await factory.methods.executeTrade(0, new anchor.BN(100_000), true, new anchor.BN(1))
       .accountsStrict({ market, liquidityPool, feeVault, trader: creator, position, systemProgram }).rpc();
     await strictAssert.rejects(update(5), /InvalidStateTransition/);
     await strictAssert.rejects(factory.methods.closeMarket().accountsStrict(accounts).rpc(), /MarketNotSettled/);
