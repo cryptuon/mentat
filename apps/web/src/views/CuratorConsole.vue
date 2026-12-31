@@ -172,13 +172,13 @@
 
           <!-- Validation Issues -->
           <div v-if="hasValidationIssues" class="validation-issues">
-            <div v-if="selectedDraft.validation_errors?.length > 0" class="issue-section errors">
+            <div v-if="selectedDraft.validation_errors && selectedDraft.validation_errors.length > 0" class="issue-section errors">
               <h4>❌ Errors ({{ selectedDraft.validation_errors.length }})</h4>
               <ul>
                 <li v-for="(error, i) in selectedDraft.validation_errors" :key="i">{{ error }}</li>
               </ul>
             </div>
-            <div v-if="selectedDraft.validation_warnings?.length > 0" class="issue-section warnings">
+            <div v-if="selectedDraft.validation_warnings && selectedDraft.validation_warnings.length > 0" class="issue-section warnings">
               <h4>⚠️ Warnings ({{ selectedDraft.validation_warnings.length }})</h4>
               <ul>
                 <li v-for="(warning, i) in selectedDraft.validation_warnings" :key="i">{{ warning }}</li>

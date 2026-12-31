@@ -420,7 +420,7 @@ async function sendMessage() {
 
   try {
     // Call AI refinement API
-    const result = await refineDraft(generationResult.value!, message);
+    const result = await refineDraft(currentDraft.value, message);
 
     conversationMessages.value.push({
       id: messageIdCounter++,
@@ -432,7 +432,7 @@ async function sendMessage() {
 
     // Update generation result with refined draft
     if (result.refined_draft) {
-      generationResult.value = result.refined_draft;
+      currentDraft.value = result.refined_draft;
     }
   } catch (err: any) {
     error.value = 'Failed to refine draft';

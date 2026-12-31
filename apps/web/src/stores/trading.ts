@@ -39,10 +39,10 @@ import type {
   RemoveLiquidityParams,
   PendingTransaction,
   TransactionType,
-  TransactionStatus,
   TradingError,
-  TradingErrorCode,
 } from '@/types/trading';
+// Enums are runtime values: a type-only import is erased and throws a ReferenceError.
+import { TransactionStatus, TradingErrorCode } from '@/types/trading';
 
 /**
  * Trading Store

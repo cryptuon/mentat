@@ -109,11 +109,16 @@ export async function generateMarketDraft(
 /**
  * Refine an existing draft with AI
  */
+export interface DraftRefinementResult {
+  message?: string;
+  refined_draft?: any; // MarketDraftData from backend
+}
+
 export async function refineDraft(
   draftData: any,
   userFeedback: string
-): Promise<DraftGenerationResult> {
-  const response = await apiClient.post<DraftGenerationResult>(
+): Promise<DraftRefinementResult> {
+  const response = await apiClient.post<DraftRefinementResult>(
     '/api/v1/ai/refine-draft',
     {
       draft_data: draftData,
