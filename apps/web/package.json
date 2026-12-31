@@ -17,31 +17,32 @@
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "preview": "vite preview",
-    "lint": "eslint --ext .ts,.vue src"
+    "lint": "eslint src"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",
-    "@solana/wallet-adapter-base": "^0.9.27",
-    "@solana/wallet-adapter-phantom": "^0.9.28",
-    "@solana/wallet-adapter-solflare": "^0.6.32",
+    "@solana/wallet-adapter-base": "^0.9.28",
+    "@solana/wallet-adapter-phantom": "^0.9.30",
+    "@solana/wallet-adapter-solflare": "^0.6.34",
     "@solana/wallet-adapter-vue": "^0.4.5",
-    "@solana/wallet-adapter-wallets": "^0.19.37",
+    "@solana/wallet-adapter-wallets": "^0.19.40",
     "@solana/web3.js": "^1.98.4",
-    "@tanstack/vue-query": "^5.0.0",
-    "axios": "^1.12.2",
-    "dayjs": "^1.11.10",
-    "pinia": "^2.1.7",
-    "vue": "^3.4.0",
-    "vue-router": "^4.3.0"
+    "@tanstack/vue-query": "^5.108.9",
+    "axios": "^1.23.0",
+    "dayjs": "^1.11.23",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.0.0",
-    "@vue/eslint-config-typescript": "^13.0.0",
-    "@vue/tsconfig": "^0.4.0",
-    "eslint": "^8.56.0",
-    "eslint-plugin-vue": "^9.20.0",
-    "typescript": "^5.3.3",
-    "vite": "^5.0.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6",
+    "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.4.5"
   }
 }

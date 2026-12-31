@@ -26,6 +26,13 @@ updates:
       npm:
         patterns: ["*"]
     open-pull-requests-limit: 5
+    ignore:
+      # @anchor-lang/core 1.2.2 and the wallet adapters require @solana/web3.js ^1.
+      - dependency-name: "@solana/web3.js"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint 8 supports typescript <6.1; hold TS at 6.0.x.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
 
   - package-ecosystem: pip
     directories: ["/apps/backend", "/apps/ai-agents"]
